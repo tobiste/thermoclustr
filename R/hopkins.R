@@ -8,12 +8,24 @@
 #'
 #' @param x either an object of class `"tTdiss"` (output of [path_diss()]), a
 #' distance matrix (object `"dist"`), or a `data.frame` containing coordinates from a dimension-reducing algorithm.
-#' @param m integer. Number of rows to sample from `x`. If `NULL`, all
-#' rows are considered.
+#' @param m integer. Number of rows to sample from `x`. If `NULL` (the
+#' default), `ceiling(n / 10)` is used, where `n` is the number of paths. This
+#' is the conventional choice: the Beta(m, m) null distribution used for the
+#' p-value assumes that the sample is small relative to `n`. Must be smaller
+#' than `n`.
+#' @param replicates integer. The Hopkins statistic depends on the random
+#' sample of `m` rows and on the random uniform points. The reported statistic is
+#' the mean of `replicates` independent draws (default 100). Use [set.seed()]
+#' for reproducible results.
 #' @param method character. Either `"simple"` (default) or `"torus"`.
 #'
 #' @returns numeric. The value of Hopkins statistic in the range of 0 and 1 and
-#' its p-value (under the null hypothesis of spatial randomness).
+#' its p-value (under the null hypothesis of spatial randomness). The p-value is
+#' obtained from the Beta(m, m) distribution of a *single* draw; since the
+#' reported statistic is a mean over `replicates` draws, which has less spread
+#' than a single draw, the p-value is conservative. The attributes `m`,
+#' `replicates` and `sd` (standard deviation across draws) are attached to the
+#' result.
 #'
 #' @importFrom hopkins hopkins hopkins.pval
 #' @importFrom stats cmdscale
@@ -33,7 +45,7 @@
 #' tT_diss <- path_diss(tT_paths_subset, densify = 1)
 #'
 #' set.seed(20250411)
-#' cluster_tendency(tT_diss) # H=0.77, p=2.88e-11
+#' cluster_tendency(tT_diss)
 #' 
 #' # Alternative dimension reducing algorithms can be used:
 #' @examplesIf require("MASS")
@@ -47,7 +59,7 @@
 #' library(uwot)
 #' tT_umap <- umap2(tT_diss$diss)
 #' cluster_tendency(tT_umap)
-cluster_tendency <- function(x, m = NULL, method = c("simple", "torus")) {
+cluster_tendency <- function(x, m = NULL, method = c("simple", "torus"), replicates = 100L) {
   if (inherits(x, "tTdiss")) x <- x$diss
   
   if(inherits(x, 'dist')) {
@@ -56,13 +68,21 @@ cluster_tendency <- function(x, m = NULL, method = c("simple", "torus")) {
     mds <- x
   }
   
-  if (is.null(m)) {
-    m <- nrow(mds) - 1
-    # m <- ceiling(nrow(mds)/10)
-  }
+  n <- nrow(mds)
+  if (is.null(m)) m <- max(1L, ceiling(n / 10))
+  m <- as.integer(m)
+  stopifnot(m >= 1L, m < n)
+  replicates <- as.integer(replicates)
+  stopifnot(replicates >= 1L)
   method <- match.arg(method)
   
-  h <- hopkins::hopkins(mds, m = m, method = method)
+  hs <- vapply(seq_len(replicates), function(i) hopkins::hopkins(mds, m = m, method = method), numeric(1))
+  h <- mean(hs)
   p <- hopkins::hopkins.pval(h, m)
-  stats::setNames(c(h, p), c("statistic", "p-value"))
+  
+  res <- stats::setNames(c(h, p), c("statistic", "p-value"))
+  attr(res, "m") <- m
+  attr(res, "replicates") <- replicates
+  attr(res, "sd") <- if (replicates > 1L) stats::sd(hs) else NA_real_
+  res
 }

@@ -6,7 +6,20 @@
 #' @param x either an object of class `"HeFTy"` (output of [read_hefty()]) or
 #' a `data.frame` containing the `time`, `temperature`, and `segment` columns of the modeled paths.
 #' @param dist character. Algorithm to calculate a dissimilarity matrix
-#' (distance) for lines; either `Hausdorff` (the default) or `Frechet`.
+#' (distance) for lines; either `Hausdorff` (the default), `Frechet`, or `Time`.
+#' `Time` is the largest temperature difference between two paths at the same
+#' time, \eqn{\max_t |T_A(t) - T_B(t)|}. It is computed exactly on the
+#' piecewise-linear paths, does not depend on the number of vertices, and is
+#' independent of the time unit. All paths must share a common time interval
+#' (see [crop_paths()]).
+#' @param scale either `"none"` (the default; raw units, i.e. Ma and degrees C),
+#' `"range"` (time and temperature are each divided by their range in `x`), or a
+#' numeric vector of length 2 with the divisors for time and temperature
+#' (e.g., the ranges of the constraint boxes, `c(400, 250)`). Scaling is applied
+#' to the geometry used for the `"Hausdorff"` and `"Frechet"` distances only; the
+#' returned `paths` remain in original units. Without scaling, Ma and degrees C
+#' are treated as commensurable, and the distances (and clusters) change if the
+#' time unit is changed.
 #' @param densify numeric. optionally use a value
 #' between 0 and 1 to densify the geometry description. Default is 0.
 #' @param simplify numeric. Optional tolerance parameter to specify the
@@ -80,12 +93,13 @@
 NULL
 
 #' @rdname path_diss
-path_diss <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0, ...) {
+path_diss <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "none", ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
+  scale <- resolve_scale(scale, x)
   
-  x_dist <- path_distances_R(x, dist, densify, simplify)
+  x_dist <- path_distances_R(x, dist, densify, simplify, scale)
   
   paths <- x_dist$paths
   dmat <- x_dist$dmat
@@ -97,19 +111,20 @@ path_diss <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify
   paths_mds <- stats::cmdscale(dmat)
   rownames(paths_mds) <- paths$segment
   
-  res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist, mds = paths_mds)
+  res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist, mds = paths_mds, scale = scale)
   class(res) <- append(class(res), "tTdiss")
   return(res)
 }
 
 #' @rdname path_diss
 #' @export
-path_diss_parallel <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0, ...) {
+path_diss_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "none", ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
+  scale <- resolve_scale(scale, x)
 
-  x_dist <- path_distances_R_parallel(x, dist, densify, simplify)
+  x_dist <- path_distances_R_parallel(x, dist, densify, simplify, scale)
 
   paths <- x_dist$paths
   dmat <- x_dist$dmat
@@ -121,7 +136,7 @@ path_diss_parallel <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0,
   paths_mds <- stats::cmdscale(dmat)
   rownames(paths_mds) <- paths$segment
 
-  res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist, mds = paths_mds)
+  res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist, mds = paths_mds, scale = scale)
   class(res) <- append(class(res), "tTdiss")
   return(res)
 }
@@ -164,17 +179,20 @@ path_distances <- function(x, which = c("Hausdorff", "Frechet"), par = 0) {
   CPL_geos_dist(x, x, which, par) |> as.dist()
 }
 
-path_distances_R <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0){
+path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1)){
   segment <- NULL
   dist <- match.arg(dist)
   
-  suppressMessages({
-    sf::sf_use_s2(FALSE)
-    paths <- paths2lines(x, simplify)
-    
-    dmat <- path_distances(paths, which = dist, par = densify)
-    sf::sf_use_s2(TRUE)
-  })
+  old_s2 <- suppressMessages(sf::sf_use_s2(FALSE))
+  on.exit(suppressMessages(sf::sf_use_s2(old_s2)), add = TRUE)
+  
+  paths <- suppressMessages(paths2lines(x, simplify))
+  
+  if (dist == "Time") {
+    dmat <- path_dist_time(x, as.character(paths$segment), scale_T = scale[["temperature"]])
+  } else {
+    dmat <- suppressMessages(path_distances(scale_path_geometry(paths, scale), which = dist, par = densify))
+  }
   
   return(list(paths = paths, dmat = dmat))
 }
@@ -187,7 +205,7 @@ path_distances_R <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, s
 #' chunks to balance the workload.
 #' @noRd
 #' @importFrom future.apply future_lapply
-path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0) {
+path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1)) {
   dist <- match.arg(dist)
 
   suppressMessages({
@@ -196,7 +214,12 @@ path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet"), densi
     sf::sf_use_s2(TRUE)
   })
 
-  geom <- sf::st_geometry(paths)
+  if (dist == "Time") {
+    # vectorised and exact; no need to distribute the work
+    return(list(paths = paths, dmat = path_dist_time(x, as.character(paths$segment), scale_T = scale[["temperature"]])))
+  }
+
+  geom <- sf::st_geometry(scale_path_geometry(paths, scale))
   n <- length(geom)
   stopifnot(n >= 2L)
 
