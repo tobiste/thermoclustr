@@ -41,7 +41,9 @@
 #' @param ... optionally further arguments for `FUNcluster`
 #'
 #' @returns list. `$optimal` (integer) is the optimal number
-#' of clusters, `$plot` is a ggplot showing the average silhouette width for each number of clusters.
+#' of clusters, `$asw` is the named vector of average silhouette widths for
+#' `k = 1, ..., k.max` (`k = 1` is set to 0 by convention), and `$plot` is a
+#' ggplot showing the average silhouette width for each number of clusters.
 #' @export
 #'
 #' @importFrom ggplot2 ggplot geom_line geom_point aes labs geom_vline
@@ -77,7 +79,7 @@ path_nbclust <- function(x,
 
   n_paths <- nrow(diss)
   stopifnot(n_paths > k.max)
-  stopifnot(k.max > 2)
+  stopifnot(k.max >= 2)
   stopifnot(is.numeric(n.threshold))
 
   # cluster only a subset:
@@ -93,9 +95,10 @@ path_nbclust <- function(x,
     clust <- FUNcluster(diss, i, ...)
     .get_ave_sil_width(diss, clust$cluster)
   })
-  v <- c(0, v)
+  v <- c(0, v) # k = 1: silhouette width is undefined and set to 0 by convention
+  names(v) <- seq_len(k.max)
 
-  optimal_nbc <- which.max(v)
+  optimal_nbc <- unname(which.max(v))
 
   silh_plot <- data.frame(
     clusters = as.factor(1:k.max),
@@ -112,6 +115,5 @@ path_nbclust <- function(x,
     ) +
     geom_vline(xintercept = which.max(v), linetype = 2, color = linecolor)
 
-  return(list(optimal = optimal_nbc, plot = silh_plot))
-  invisible(silh_plot)
+  return(list(optimal = optimal_nbc, asw = v, plot = silh_plot))
 }

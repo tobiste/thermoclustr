@@ -38,13 +38,13 @@ path_statistics <- function(x, w = NULL, breaks = 50) {
       time_max = max(time, na.rm = TRUE),
       temp_mean = Hmisc::wtd.mean(temperature, w, na.rm = TRUE),
       temp_sd = weighted_sd(temperature, w, na.rm = TRUE),
-      temp_IQR = stats::IQR(temperature, na.rm = TRUE),
+      temp_IQR = diff(Hmisc::wtd.quantile(temperature, w, probs = c(0.25, 0.75), na.rm = TRUE)),
       temp_median =  Hmisc::wtd.quantile(temperature, w, probs = 0.5, na.rm = TRUE),
       temp_q = list(Hmisc::wtd.quantile(temperature, w, probs = c(0.05, 0.95), na.rm = TRUE)),
       # temp_5 = stats::quantile(temperature, probs = .05),
       # temp_95 = stats::quantile(temperature, probs = .95),
-      temp_max = min(temperature, na.rm = TRUE),
-      temp_min = max(temperature, na.rm = TRUE),
+      temp_max = max(temperature, na.rm = TRUE),
+      temp_min = min(temperature, na.rm = TRUE),
       .groups = "drop"
     ) |>
     dplyr::mutate(

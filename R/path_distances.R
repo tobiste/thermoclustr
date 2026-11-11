@@ -17,6 +17,10 @@
 #' Some good values are 0.5, 2.5, 5, and 10. Default is 0 (no simplification).
 #' @param ... (optional) arguments passed to [cluster_tendency()].
 #'
+#' @details `path_diss_parallel()` returns the same dissimilarities as
+#' `path_diss()` but distributes the pairwise calculations over the workers of
+#' the current `future` plan (see [use_parallel()]).
+#'
 #' @returns `tTdiss` object, i.e. a list containing
 #' \describe{
 #' \item{`paths`}{t-T paths as `sf` object in time-temperature space}
@@ -99,23 +103,24 @@ path_diss <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify
 }
 
 #' @rdname path_diss
-path_diss_parallel <- function(x, simplify = 0, ...) {
+#' @export
+path_diss_parallel <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
-  # dist <- match.arg(dist)
-  
-  x_dist <- path_distances_R_parallel(x, simplify)
-  
+  dist <- match.arg(dist)
+
+  x_dist <- path_distances_R_parallel(x, dist, densify, simplify)
+
   paths <- x_dist$paths
   dmat <- x_dist$dmat
-  
+
   # Hopkins statistics
   h <- cluster_tendency(dmat, ...)
-  
+
   # MDS
   paths_mds <- stats::cmdscale(dmat)
   rownames(paths_mds) <- paths$segment
-  
+
   res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist, mds = paths_mds)
   class(res) <- append(class(res), "tTdiss")
   return(res)
@@ -174,27 +179,46 @@ path_distances_R <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, s
   return(list(paths = paths, dmat = dmat))
 }
 
+#' Pairwise path distances computed in parallel
+#'
+#' Uses exactly the same GEOS routine as [path_distances_R()], so that the
+#' result is identical to the serial version. Only the lower triangle is
+#' computed (row `i` against paths `1..(i-1)`), and rows are interleaved across
+#' chunks to balance the workload.
+#' @noRd
 #' @importFrom future.apply future_lapply
-path_distances_R_parallel <- function(x, simplify = 0, ...){
-  segment <- NULL
-  # dist <- match.arg(dist)
-  
+path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0) {
+  dist <- match.arg(dist)
+
   suppressMessages({
     sf::sf_use_s2(FALSE)
     paths <- paths2lines(x, simplify)
+    sf::sf_use_s2(TRUE)
   })
-  
-  path_list <- 
-    split(x, x$segment) |> 
-    future.apply::future_lapply(function(x) {
-       as.matrix(select(x, time, temperature))
-    })
-  
-  dmat <- hausdorff_list_parallel(path_list)
-  
-  return(list(paths = paths, dmat = dmat))
-}
 
+  geom <- sf::st_geometry(paths)
+  n <- length(geom)
+  stopifnot(n >= 2L)
+
+  n_chunks <- max(1L, min(n - 1L, 4L * future::nbrOfWorkers()))
+  chunks <- split(2:n, rep_len(seq_len(n_chunks), n - 1L))
+
+  rows <- future.apply::future_lapply(chunks, function(idx) {
+    lapply(idx, function(i) {
+      as.vector(CPL_geos_dist(geom[i], geom[seq_len(i - 1L)], dist, densify))
+    })
+  })
+
+  out <- matrix(0, n, n)
+  for (k in seq_along(chunks)) {
+    for (j in seq_along(chunks[[k]])) {
+      i <- chunks[[k]][j]
+      out[i, seq_len(i - 1L)] <- rows[[k]][[j]]
+    }
+  }
+
+  return(list(paths = paths, dmat = stats::as.dist(out)))
+}
 
 # path_distances_C <- function(x, dist = c("Hausdorff", "Frechet"), simplify = 0){
 #   segment <- NULL
