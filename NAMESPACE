@@ -28,90 +28,116 @@ export(read_hefty)
 export(stat_stepribbon)
 export(use_parallel)
 import(ggplot2)
-importFrom(Hmisc,wtd.quantile)
-importFrom(Hmisc,wtd.var)
+importFrom(Hmisc,
+  wtd.quantile,
+  wtd.var
+)
 importFrom(MASS,bandwidth.nrd)
 importFrom(RANN,nn2)
 importFrom(Rcpp,sourceCpp)
-importFrom(cluster,agnes)
-importFrom(cluster,clara)
-importFrom(cluster,diana)
-importFrom(cluster,fanny)
-importFrom(cluster,pam)
-importFrom(cluster,silhouette)
-importFrom(data.table,fread)
-importFrom(data.table,rbindlist)
-importFrom(dbscan,dbscan)
-importFrom(dbscan,hdbscan)
-importFrom(dplyr,across)
-importFrom(dplyr,as_tibble)
-importFrom(dplyr,between)
-importFrom(dplyr,bind_cols)
-importFrom(dplyr,case_when)
-importFrom(dplyr,count)
-importFrom(dplyr,dense_rank)
-importFrom(dplyr,distinct)
-importFrom(dplyr,everything)
-importFrom(dplyr,filter)
-importFrom(dplyr,group_by)
-importFrom(dplyr,join_by)
-importFrom(dplyr,left_join)
-importFrom(dplyr,matches)
-importFrom(dplyr,min_rank)
-importFrom(dplyr,mutate)
-importFrom(dplyr,pull)
-importFrom(dplyr,rename)
-importFrom(dplyr,right_join)
-importFrom(dplyr,row_number)
-importFrom(dplyr,sample_n)
-importFrom(dplyr,select)
-importFrom(dplyr,semi_join)
-importFrom(dplyr,summarise)
-importFrom(dplyr,transmute)
-importFrom(forcats,as_factor)
-importFrom(forcats,fct)
-importFrom(forcats,fct_reorder)
-importFrom(future,availableCores)
-importFrom(future,multicore)
-importFrom(future,multisession)
-importFrom(future,plan)
-importFrom(future,sequential)
-importFrom(future.apply,future_lapply)
-importFrom(future.apply,future_sapply)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,geom_density2d)
-importFrom(ggplot2,geom_density2d_filled)
-importFrom(ggplot2,geom_line)
-importFrom(ggplot2,geom_point)
-importFrom(ggplot2,geom_ribbon)
-importFrom(ggplot2,geom_tile)
-importFrom(ggplot2,geom_vline)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,ggproto)
-importFrom(ggplot2,labs)
-importFrom(ggplot2,layer)
-importFrom(graphics,legend)
-importFrom(graphics,lines)
-importFrom(graphics,mtext)
-importFrom(graphics,plot)
-importFrom(graphics,title)
-importFrom(hopkins,hopkins)
-importFrom(hopkins,hopkins.pval)
+importFrom(cluster,
+  agnes,
+  clara,
+  diana,
+  fanny,
+  pam,
+  silhouette
+)
+importFrom(data.table,
+  fread,
+  rbindlist
+)
+importFrom(dbscan,
+  dbscan,
+  hdbscan
+)
+importFrom(dplyr,
+  across,
+  as_tibble,
+  between,
+  bind_cols,
+  case_when,
+  count,
+  dense_rank,
+  distinct,
+  everything,
+  filter,
+  group_by,
+  join_by,
+  left_join,
+  matches,
+  min_rank,
+  mutate,
+  pull,
+  rename,
+  right_join,
+  row_number,
+  sample_n,
+  select,
+  semi_join,
+  summarise,
+  transmute
+)
+importFrom(forcats,
+  as_factor,
+  fct,
+  fct_reorder
+)
+importFrom(future,
+  availableCores,
+  multicore,
+  multisession,
+  plan,
+  sequential
+)
+importFrom(future.apply,
+  future_lapply,
+  future_sapply
+)
+importFrom(ggplot2,
+  aes,
+  geom_density2d,
+  geom_density2d_filled,
+  geom_line,
+  geom_point,
+  geom_ribbon,
+  geom_tile,
+  geom_vline,
+  ggplot,
+  ggproto,
+  labs,
+  layer
+)
+importFrom(graphics,
+  legend,
+  lines,
+  mtext,
+  plot,
+  title
+)
+importFrom(hopkins,
+  hopkins,
+  hopkins.pval
+)
 importFrom(kernlab,specc)
 importFrom(purrr,map_dbl)
 importFrom(readxl,read_xlsx)
-importFrom(sf,sf_use_s2)
-importFrom(sf,st_as_sf)
-importFrom(sf,st_cast)
-importFrom(sf,st_coordinates)
-importFrom(sf,st_distance)
-importFrom(sf,st_drop_geometry)
-importFrom(sf,st_simplify)
+importFrom(sf,
+  sf_use_s2,
+  st_as_sf,
+  st_cast,
+  st_coordinates,
+  st_distance,
+  st_drop_geometry,
+  st_simplify
+)
 importFrom(smoothr,densify)
-importFrom(stats,as.dist)
-importFrom(stats,cmdscale)
-importFrom(stats,cutree)
-importFrom(stats,hclust)
-importFrom(stats,kmeans)
+importFrom(stats,
+  as.dist,
+  cmdscale,
+  cutree,
+  hclust,
+  kmeans
+)
 importFrom(viridisLite,viridis)
 useDynLib(thermoclustr, .registration = TRUE)

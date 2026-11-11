@@ -52,7 +52,7 @@ and \code{TRUE} always includes. It can also be a named logical vector to finely
 select the aesthetics to display.}
 
 \item{geom}{Use to override the default connection between
-\code{\link[ggplot2:geom_density_2d]{ggplot2::geom_density_2d()}} and \code{\link[ggplot2:geom_density_2d]{ggplot2::stat_density_2d()}}.
+\code{\link[ggplot2:geom_density_2d]{ggplot2::geom_density_2d()}} and \code{\link[ggplot2:stat_density_2d]{ggplot2::stat_density_2d()}}.
 For more information at overriding these connections, see how the stat and geom arguments work.}
 
 \item{n}{integer. Number of grid points in each direction.}

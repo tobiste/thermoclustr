@@ -21,6 +21,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Tobias Stephan \email{tobias.stephan1@yahoo.com} (\href{https://orcid.org/0000-0002-9290-014X}{ORCID})
   \item Taís Fontes Pinto \email{tais.fontespinto@ucalgary.ca} [copyright holder]
 }
 

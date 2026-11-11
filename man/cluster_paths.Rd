@@ -76,7 +76,7 @@ produced by \code{\link[=path_diss]{path_diss()}} and feed your cluster algorith
 \note{
 that \code{dbscan} and \code{hdbscan} methods require \code{eps} and \code{minPts} arguments.
 Optimal \code{eps} values can be visually estimated from the "knee" in a k-nearest
-neighbor distance plot using \code{\link[dbscan:kNNdist]{dbscan::kNNdistplot()}}'.
+neighbor distance plot using \code{\link[dbscan:kNNdistplot]{dbscan::kNNdistplot()}}'.
 }
 \examples{
 data(tT_paths)
