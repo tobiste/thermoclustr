@@ -41,6 +41,7 @@
 #' densify_paths(tT_paths)
 densify_paths <- function(x, GOF_rank = 10L, n = 10L, max_distance = 1, samples = 100L, replace = FALSE) {
   if (inherits(x, "HeFTy")) x <- x$paths
+  n_available <- length(unique(x$segment))
   L1 <- L2 <- X <- Y <- numeric()
   segment <- time <- temperature <- NULL
 
@@ -70,6 +71,14 @@ densify_paths <- function(x, GOF_rank = 10L, n = 10L, max_distance = 1, samples 
     sample_size <- samples
   } else {
     sample_size <- min(samples, length(remaining_segments))
+  }
+
+  if (!replace && sample_size < n_available) {
+    message(
+      "densify_paths(): using ", sample_size, " of ", n_available, " paths ",
+      "(GOF_rank = ", GOF_rank, ", samples = ", samples, "). ",
+      "Use `samples = \"all\"` to use all paths."
+    )
   }
 
   ## Randomly select N unique segments

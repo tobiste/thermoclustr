@@ -36,7 +36,9 @@ Consider to specify this parameter if processing takes too much time.}
 }
 \value{
 list. \verb{$optimal} (integer) is the optimal number
-of clusters, \verb{$plot} is a ggplot showing the average silhouette width for each number of clusters.
+of clusters, \verb{$asw} is the named vector of average silhouette widths for
+\verb{k = 1, ..., k.max} (\code{k = 1} is set to 0 by convention), and \verb{$plot} is a
+ggplot showing the average silhouette width for each number of clusters.
 }
 \description{
 Determines the optimal number of clusters in a

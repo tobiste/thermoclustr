@@ -5,16 +5,35 @@
 \alias{path_diss_parallel}
 \title{Dissimilarity of thermochronology cooling paths}
 \usage{
-path_diss(x, dist = c("Hausdorff", "Frechet"), densify = 0, simplify = 0, ...)
+path_diss(
+  x,
+  dist = c("Hausdorff", "Frechet", "Time"),
+  densify = 0,
+  simplify = 0,
+  scale = "none",
+  ...
+)
 
-path_diss_parallel(x, simplify = 0, ...)
+path_diss_parallel(
+  x,
+  dist = c("Hausdorff", "Frechet", "Time"),
+  densify = 0,
+  simplify = 0,
+  scale = "none",
+  ...
+)
 }
 \arguments{
 \item{x}{either an object of class \code{"HeFTy"} (output of \code{\link[=read_hefty]{read_hefty()}}) or
 a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{segment} columns of the modeled paths.}
 
 \item{dist}{character. Algorithm to calculate a dissimilarity matrix
-(distance) for lines; either \code{Hausdorff} (the default) or \code{Frechet}.}
+(distance) for lines; either \code{Hausdorff} (the default), \code{Frechet}, or \code{Time}.
+\code{Time} is the largest temperature difference between two paths at the same
+time, \eqn{\max_t |T_A(t) - T_B(t)|}. It is computed exactly on the
+piecewise-linear paths, does not depend on the number of vertices, and is
+independent of the time unit. All paths must share a common time interval
+(see \code{\link[=crop_paths]{crop_paths()}}).}
 
 \item{densify}{numeric. optionally use a value
 between 0 and 1 to densify the geometry description. Default is 0.}
@@ -25,6 +44,15 @@ The tolerance is in the same unit as temperature and should relate to the
 expected temperature spread.
 The simplification is applied before the densification.
 Some good values are 0.5, 2.5, 5, and 10. Default is 0 (no simplification).}
+
+\item{scale}{either \code{"none"} (the default; raw units, i.e. Ma and degrees C),
+\code{"range"} (time and temperature are each divided by their range in \code{x}), or a
+numeric vector of length 2 with the divisors for time and temperature
+(e.g., the ranges of the constraint boxes, \code{c(400, 250)}). Scaling is applied
+to the geometry used for the \code{"Hausdorff"} and \code{"Frechet"} distances only; the
+returned \code{paths} remain in original units. Without scaling, Ma and degrees C
+are treated as commensurable, and the distances (and clusters) change if the
+time unit is changed.}
 
 \item{...}{(optional) arguments passed to \code{\link[=cluster_tendency]{cluster_tendency()}}.}
 }
@@ -43,6 +71,10 @@ Calculates the dissimilarity matrix and Hopkins statistic for
 thermochronology cooling paths using the \emph{Hausdorff} or the \emph{Fréchet distance}.
 }
 \details{
+\code{path_diss_parallel()} returns the same dissimilarities as
+\code{path_diss()} but distributes the pairwise calculations over the workers of
+the current \code{future} plan (see \code{\link[=use_parallel]{use_parallel()}}).
+
 The Hausdorff distance is the greatest of all the distances from a
 point in one set to the closest point in the other set.
 The Fréchet distance additionally takes into account the location and

@@ -59,7 +59,9 @@ For more information at overriding these connections, see how the stat and geom 
 
 \item{...}{Arguments passed on to \code{\link[=densify_paths]{densify_paths()}} (only if \code{densify=TRUE}).}
 
-\item{weights}{numeric vector. Weights for each path segment.}
+\item{weights}{\code{NULL} (default, equal weights), \code{TRUE} (weights equal to the
+goodness-of-fit \code{Comp_GOF}), or a numeric vector with one weight for each
+row of \code{x} (constant within a path), e.g. \code{gof_weighting(x$Comp_GOF)}.}
 }
 \value{
 ggplot

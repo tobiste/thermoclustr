@@ -41,24 +41,7 @@ path_density_grid <- function(x, weights = "none", n_time = 100L, n_temp = 100L,
   ids <- unique(seg)
   L <- split(x[, c("time", "temperature")], factor(seg, levels = ids))
   
-  if (is.character(weights)) {
-    weights <- match.arg(weights, c("none", "GOF"))
-    if (weights == "none") {
-      w <- rep(1, length(ids))
-    } else {
-      stopifnot("Comp_GOF" %in% names(x))
-      w <- as.numeric(tapply(x$Comp_GOF, factor(seg, levels = ids), function(v) v[1]))
-    }
-  } else {
-    stopifnot(is.numeric(weights), all(weights >= 0))
-    if (!is.null(names(weights))) {
-      stopifnot(all(ids %in% names(weights)))
-      w <- as.numeric(weights[ids])
-    } else {
-      stopifnot(length(weights) == length(ids))
-      w <- as.numeric(weights)
-    }
-  }
+  w <- unname(resolve_path_weights(x, weights, ids))
   
   if (is.null(time_range)) time_range <- range(x$time, na.rm = TRUE)
   if (is.null(temp_range)) temp_range <- range(x$temperature, na.rm = TRUE)

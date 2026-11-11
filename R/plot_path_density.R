@@ -17,7 +17,9 @@
 #' [ggplot2::geom_density_2d()] and [ggplot2::stat_density_2d()].
 #' For more information at overriding these connections, see how the stat and geom arguments work.
 #' @param n integer. Number of grid points in each direction.
-#' @param weights numeric vector. Weights for each path segment. 
+#' @param weights `NULL` (default, equal weights), `TRUE` (weights equal to the
+#' goodness-of-fit `Comp_GOF`), or a numeric vector with one weight for each
+#' row of `x` (constant within a path), e.g. `gof_weighting(x$Comp_GOF)`.
 #' @param ... Arguments passed on to [densify_paths()] (only if `densify=TRUE`).
 #'
 #' @return ggplot
@@ -149,12 +151,17 @@ path_density_weighted <- function(x, bins = 50L, densify = TRUE,
   
   if (is.null(weights)) {
     w <- rep(1, length(segments))
-  } else {
+  } else if (isTRUE(weights) || identical(weights, "GOF")) {
     w <- x$Comp_GOF
+  } else if (is.numeric(weights) && length(weights) == nrow(x)) {
+    w <- weights # one value per row of `x`, e.g. gof_weighting(x$Comp_GOF)
+  } else {
+    stop("`weights` must be NULL, TRUE (use `Comp_GOF`), or a numeric vector with one value per row of `x`.", call. = FALSE)
   }
   
   weights <- data.frame(segment = segments, w = w) |>
     unique()
+  if (anyDuplicated(weights$segment)) stop("`weights` must be constant within each path.", call. = FALSE)
   
   if (isTRUE(densify)) {
     xdens <- densify_paths(x, ...)

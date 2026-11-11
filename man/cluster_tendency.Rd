@@ -4,20 +4,33 @@
 \alias{cluster_tendency}
 \title{Cluster tendency of thermochronology cooling paths}
 \usage{
-cluster_tendency(x, m = NULL, method = c("simple", "torus"))
+cluster_tendency(x, m = NULL, method = c("simple", "torus"), replicates = 100L)
 }
 \arguments{
 \item{x}{either an object of class \code{"tTdiss"} (output of \code{\link[=path_diss]{path_diss()}}), a
 distance matrix (object \code{"dist"}), or a \code{data.frame} containing coordinates from a dimension-reducing algorithm.}
 
-\item{m}{integer. Number of rows to sample from \code{x}. If \code{NULL}, all
-rows are considered.}
+\item{m}{integer. Number of rows to sample from \code{x}. If \code{NULL} (the
+default), \code{ceiling(n / 10)} is used, where \code{n} is the number of paths. This
+is the conventional choice: the Beta(m, m) null distribution used for the
+p-value assumes that the sample is small relative to \code{n}. Must be smaller
+than \code{n}.}
 
 \item{method}{character. Either \code{"simple"} (default) or \code{"torus"}.}
+
+\item{replicates}{integer. The Hopkins statistic depends on the random
+sample of \code{m} rows and on the random uniform points. The reported statistic is
+the mean of \code{replicates} independent draws (default 100). Use \code{\link[=set.seed]{set.seed()}}
+for reproducible results.}
 }
 \value{
 numeric. The value of Hopkins statistic in the range of 0 and 1 and
-its p-value (under the null hypothesis of spatial randomness).
+its p-value (under the null hypothesis of spatial randomness). The p-value is
+obtained from the Beta(m, m) distribution of a \emph{single} draw; since the
+reported statistic is a mean over \code{replicates} draws, which has less spread
+than a single draw, the p-value is conservative. The attributes \code{m},
+\code{replicates} and \code{sd} (standard deviation across draws) are attached to the
+result.
 }
 \description{
 Calculate the Hopkins statistic of Hausdorff or Fréchet distance matrices
@@ -37,7 +50,7 @@ tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 tT_diss <- path_diss(tT_paths_subset, densify = 1)
 
 set.seed(20250411)
-cluster_tendency(tT_diss) # H=0.77, p=2.88e-11
+cluster_tendency(tT_diss)
 
 # Alternative dimension reducing algorithms can be used:
 \dontshow{if (require("MASS")) withAutoprint(\{ # examplesIf}

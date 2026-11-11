@@ -11,8 +11,10 @@
 #' `data.frame` containing the `time`, `temperature`, and `segment` columns of
 #' the modeled paths (and `Comp_GOF` if `weights = "GOF"`).
 #' @param weights `"none"` (default; all paths have the same weight), `"GOF"`
-#' (the goodness-of-fit `Comp_GOF` of each path), or a numeric vector with one
-#' weight per path (named by segment, or in order of first appearance).
+#' (the goodness-of-fit `Comp_GOF` of each path), a function that is applied to
+#' the goodness-of-fit of each path (e.g., [gof_weighting()]), or a numeric
+#' vector with one weight per path (named by segment, or in order of first
+#' appearance).
 #' @param by optional `data.frame` with columns `segment` and `cluster` (e.g.,
 #' the output of [cluster_paths()]). If provided, the envelope is calculated
 #' separately for each cluster.
@@ -49,25 +51,7 @@ path_envelope <- function(x, weights = "none", by = NULL, n = 200L, time_range =
   L <- split(x[, c("time", "temperature")], factor(seg, levels = ids))
   
   # --- weights, one per path
-  if (is.character(weights)) {
-    weights <- match.arg(weights, c("none", "GOF"))
-    if (weights == "none") {
-      w <- stats::setNames(rep(1, length(ids)), ids)
-    } else {
-      stopifnot("Comp_GOF" %in% names(x))
-      w <- tapply(x$Comp_GOF, factor(seg, levels = ids), function(v) v[1])
-      w <- stats::setNames(as.numeric(w), ids)
-    }
-  } else {
-    stopifnot(is.numeric(weights), all(weights >= 0))
-    if (!is.null(names(weights))) {
-      stopifnot(all(ids %in% names(weights)))
-      w <- weights[ids]
-    } else {
-      stopifnot(length(weights) == length(ids))
-      w <- stats::setNames(weights, ids)
-    }
-  }
+  w <- resolve_path_weights(x, weights, ids)
   
   # --- common time grid
   if (is.null(time_range)) {

@@ -69,6 +69,17 @@ Groups t-T paths into "path families" based on the \emph{Hausdorff} or
 \emph{Fréchet distance} between paths.
 }
 \details{
+The methods \code{"hclust"}, \code{"diana"}, \code{"agnes"}, \code{"pam"}, \code{"fanny"},
+\code{"dbscan"} and \code{"hdbscan"} work directly on the dissimilarities between paths.
+The methods \code{"kmeans"}, \code{"clara"} and \code{"specc"} are feature-based
+algorithms: they are applied to the rows of the dissimilarity matrix, i.e.
+every path is described by its dissimilarities to all paths, and the
+Euclidean (\code{"kmeans"}, \code{"clara"}) or kernel (\code{"specc"}) distances between
+these profiles are used instead of the dissimilarities themselves. Their
+results can therefore differ from the other methods even for the same
+dissimilarity matrix. The average silhouette width (see \code{\link[=path_nbclust]{path_nbclust()}}) is
+always calculated from the original dissimilarities.
+
 If you want to use a different clustering method that is not built
 in the current version of \code{thermoclustr}, you can use the distance matrix
 produced by \code{\link[=path_diss]{path_diss()}} and feed your cluster algorithm.

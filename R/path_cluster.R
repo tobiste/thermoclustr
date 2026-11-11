@@ -44,7 +44,18 @@
 #' Optimal `eps` values can be visually estimated from the "knee" in a k-nearest
 #' neighbor distance plot using [dbscan::kNNdistplot()]'.
 #'
-#' @details If you want to use a different clustering method that is not built
+#' @details The methods `"hclust"`, `"diana"`, `"agnes"`, `"pam"`, `"fanny"`,
+#' `"dbscan"` and `"hdbscan"` work directly on the dissimilarities between paths.
+#' The methods `"kmeans"`, `"clara"` and `"specc"` are feature-based
+#' algorithms: they are applied to the rows of the dissimilarity matrix, i.e.
+#' every path is described by its dissimilarities to all paths, and the
+#' Euclidean (`"kmeans"`, `"clara"`) or kernel (`"specc"`) distances between
+#' these profiles are used instead of the dissimilarities themselves. Their
+#' results can therefore differ from the other methods even for the same
+#' dissimilarity matrix. The average silhouette width (see [path_nbclust()]) is
+#' always calculated from the original dissimilarities.
+#'
+#' If you want to use a different clustering method that is not built
 #' in the current version of `thermoclustr`, you can use the distance matrix
 #' produced by [path_diss()] and feed your cluster algorithm.
 #'
@@ -79,6 +90,7 @@ cluster_paths <- function(
 
   naming <- match.arg(naming)
   method <- match.arg(method)
+  dist <- match.arg(dist)
 
   stopifnot(inherits(x, "HeFTy") || inherits(x, "tTdiss") || inherits(x, "data.frame"))
 
