@@ -14,7 +14,6 @@
 #' @references https://en.wikipedia.org/wiki/Beta_distribution
 #' 
 #' @seealso [beta-stats], [stats::Beta]
-#' @importFrom stats var
 #'
 #' @examples
 #' set.seed(20250411)

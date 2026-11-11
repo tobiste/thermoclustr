@@ -4,7 +4,6 @@ export(beta_mean)
 export(beta_mode)
 export(beta_summary)
 export(beta_var)
-export(clean_HeFTy)
 export(cluster_paths)
 export(cluster_samples)
 export(cluster_stability)
@@ -73,7 +72,6 @@ importFrom(dplyr,
   matches,
   min_rank,
   mutate,
-  pull,
   rename,
   right_join,
   row_number,
@@ -127,6 +125,7 @@ importFrom(hopkins,
 importFrom(kernlab,specc)
 importFrom(purrr,map_dbl)
 importFrom(readxl,read_xlsx)
+importFrom(rlang,.data)
 importFrom(sf,
   sf_use_s2,
   st_as_sf,
@@ -142,8 +141,7 @@ importFrom(stats,
   cmdscale,
   cutree,
   hclust,
-  kmeans,
-  var
+  kmeans
 )
 importFrom(viridisLite,viridis)
 useDynLib(thermoclustr, .registration = TRUE)

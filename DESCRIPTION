@@ -30,6 +30,7 @@ Imports:
     RANN,
     Rcpp,
     readxl,
+    rlang,
     sf,
     smoothr,
     viridisLite

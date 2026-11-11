@@ -43,22 +43,21 @@ NULL
 plot_path_density_filled <- function(x, bins = 50L, densify = TRUE,
                                      show.legend = NA, geom = "density_2d_filled",
                                      n = 100L, ...) {
-  time <- temperature <- ndensity <- NULL
   if (densify) x <- densify_paths(x, ...)
 
   if (geom == "density_2d_filled") {
-    ggplot(data = x, aes(x = time, y = temperature)) +
+    ggplot(data = x, aes(x = .data$time, y = .data$temperature)) +
       geom_density_2d_filled(
         contour_var = "ndensity",
         n = n,
         bins = bins, show.legend = show.legend
       )
   } else {
-    ggplot(data = x, aes(x = time, y = temperature)) +
+    ggplot(data = x, aes(x = .data$time, y = .data$temperature)) +
       stat_density_2d_filled(
         geom = geom,
         # contour_var = "ndensity",
-        aes(fill = ggplot2::after_stat(ndensity)),
+        aes(fill = ggplot2::after_stat(.data$ndensity)),
         contour = FALSE,
         n = n,
         bins = bins, show.legend = show.legend
@@ -70,10 +69,9 @@ plot_path_density_filled <- function(x, bins = 50L, densify = TRUE,
 #' @export
 #' @importFrom ggplot2 aes geom_density2d ggplot
 plot_path_density <- function(x, bins = 50L, densify = TRUE, show.legend = NA, n = 100L, ...) {
-  time <- temperature <- NULL
   if (densify) x <- densify_paths(x, ...)
 
-  ggplot(data = x, aes(x = time, y = temperature)) +
+  ggplot(data = x, aes(x = .data$time, y = .data$temperature)) +
     geom_density2d(contour_var = "ndensity", bins = bins, show.legend = show.legend, n = n)
 }
 
@@ -108,7 +106,7 @@ plot_path_density_filled_weighted <- function(x, bins = 50L, densify = TRUE,
   invisible(kde_data)
   
   #if (geom == "raster") {
-  ggplot(kde_data, aes(x = time, y = temperature, fill = ndensity)) +
+  ggplot(kde_data, aes(x = .data$time, y = .data$temperature, fill = .data$ndensity)) +
     geom_tile(show.legend = show.legend)
   # } else {
   #   interpdf <- interp::interp2xyz(interp::interp(x=kde_data$x, y=kde_data$y, z=kde_data$z, duplicate="mean"), data.frame=TRUE)
@@ -143,8 +141,6 @@ gof_weighting <- function(x, na.rm = FALSE){
 
 path_density_weighted <- function(x, bins = 50L, densify = TRUE,
                                   n = 100L, weights = NULL, ...){
-  time <- temperature <- ndensity <- NULL
-  
   if(inherits(x, 'HeFTy')) x <-  x$paths
   
   segments <- x$segment

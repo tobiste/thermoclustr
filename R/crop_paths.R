@@ -15,7 +15,6 @@
 #' crop_paths(tT_paths, time = c(-Inf, 300), temperature = c(-Inf, 200))
 crop_paths <- function(x, time = c(-Inf, Inf), temperature = c(-Inf, Inf)) {
   stopifnot(inherits(x, "HeFTy") || inherits(x, "data.frame"))
-  segment <- geometry <- Fit <- Comp_GOF <- NULL
   # if(inherits(x, "HeFTy")){
   #   paths <- dplyr::distinct(x$paths)
   # } else {
@@ -75,8 +74,8 @@ crop_paths <- function(x, time = c(-Inf, Inf), temperature = c(-Inf, Inf)) {
 
     # Convert to LINESTRING per segment
     paths_sf <- sf::st_as_sf(paths, coords = c("time", "temperature")) |>
-      dplyr::group_by(segment) |>
-      dplyr::summarise(geometry = sf::st_combine(geometry), .groups = "drop") |>
+      dplyr::group_by(dplyr::across(dplyr::all_of("segment"))) |>
+      dplyr::summarise(geometry = sf::st_combine(.data$geometry), .groups = "drop") |>
       sf::st_cast("LINESTRING")
 
     # Crop lines (this splits them at box boundaries!)
@@ -103,7 +102,7 @@ crop_paths <- function(x, time = c(-Inf, Inf), temperature = c(-Inf, Inf)) {
   }))
 
 
-  out <- dplyr::select(out, segment, time, temperature, Fit, Comp_GOF) |>
+  out <- dplyr::select(out, dplyr::all_of(c("segment", "time", "temperature", "Fit", "Comp_GOF"))) |>
     dplyr::distinct()
 
   if (inherits(x, "HeFTy")) {

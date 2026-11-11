@@ -129,13 +129,12 @@ path_density_grid <- function(x, weights = "none", n_time = 100L, n_temp = 100L,
 #' data(tT_paths)
 #' plot_path_density_grid(tT_paths, weights = "GOF")
 plot_path_density_grid <- function(x, normalize = c("column", "global"), zero = FALSE, ...) {
-  time <- temperature <- fill <- NULL
   normalize <- match.arg(normalize)
   if (!inherits(x, "tTdensity")) x <- path_density_grid(x, ...)
   d <- as.data.frame(x)
   d$fill <- if (normalize == "column") d$cdensity else d$ndensity
   if (!zero) d <- d[d$density > 0, , drop = FALSE]
-  ggplot2::ggplot(d, ggplot2::aes(x = time, y = temperature, fill = fill)) +
+  ggplot2::ggplot(d, ggplot2::aes(x = .data$time, y = .data$temperature, fill = .data$fill)) +
     ggplot2::geom_tile() +
     ggplot2::scale_fill_viridis_c(name = "Relative\ndensity", limits = c(0, 1)) +
     ggplot2::labs(x = "Time (Ma)", y = "Temperature (\u00b0C)")

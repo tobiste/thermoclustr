@@ -26,8 +26,8 @@ modeled paths.}
 Ignored when \code{dist} equal to \code{dbscan} or \code{hdbscan} (\strong{see Note}).}
 
 \item{dist}{character. Algorithm to calculate a dissimilarity matrix
-(distance) for lines; either \code{Hausdorff} (the default), or
-\code{Frechet}.}
+(distance) for lines; either \code{Hausdorff} (the default), \code{Frechet}, or \code{Time}
+(see \code{\link[=path_diss]{path_diss()}}). Only used if \code{x} is not already a \code{"tTdiss"} object.}
 
 \item{method}{character. Clustering method to be applied. Currently implemented are
 \describe{
@@ -95,8 +95,6 @@ tT_paths$paths <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 
 # cluster the paths
 cluster_paths(tT_paths, k = 3)
-
-cluster_paths(tT_paths, k = 3, dist = "Time")
 }
 \seealso{
 \code{\link[=path_diss]{path_diss()}} for calculating dissimilarities and \code{\link[=path_nbclust]{path_nbclust()}}

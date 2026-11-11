@@ -128,7 +128,6 @@ read_hefty_xlsx <- function(fname) {
 #' path2myfile <- system.file("112-73_30_H1_50-inv.txt", package = "thermoclustr")
 #' read_hefty(path2myfile)
 read_hefty <- function(fname, remove_orphans = TRUE) {
-  Fit <- value <- Comp_GOF <- time <- segment <- temperature <- V1 <- V2 <- V3 <- V4 <- V5 <- constraint <- NULL
   file <- parse_hefty(fname)
 
   # extract individual paths
@@ -148,27 +147,27 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
       TRUE ~ NA_character_
     )
   ) |>
-    dplyr::mutate(Fit = factor(Fit, levels = c(NA, "Acceptable", "Good", "Best")))
+    dplyr::mutate(Fit = factor(.data$Fit, levels = c(NA, "Acceptable", "Good", "Best")))
   time_loc <- grep("Time", individual_paths_mat[1, ]) + 1
 
   path_data <- individual_paths_mat[, time_loc:ncol(individual_paths_mat)]
   paths <- combine_rows(path_data) |>
     dplyr::mutate(
-      segment = assign_segment(time)
+      segment = assign_segment(.data$time)
     ) |>
     dplyr::right_join(GOF, by = "segment") |>
-    dplyr::select(segment, time, temperature, Fit, Comp_GOF) |>
-    dplyr::arrange(Fit, Comp_GOF) |>
-    dplyr::mutate(segment = forcats::fct_reorder(segment, Comp_GOF))
+    dplyr::select(dplyr::all_of(c("segment", "time", "temperature", "Fit", "Comp_GOF"))) |>
+    dplyr::arrange(.data$Fit, .data$Comp_GOF) |>
+    dplyr::mutate(segment = forcats::fct_reorder(.data$segment, .data$Comp_GOF))
 
   # remove empty paths
   zero_paths <- split(paths[, c('time', 'temperature')], paths$segment) |> 
     sapply(nrow)
   
   zero_paths_df <- data.frame(segment = names(zero_paths), n = zero_paths)
-  paths <- dplyr::left_join(paths, zero_paths_df, join_by(segment)) |> 
-    dplyr::filter(n > 0) |> 
-    dplyr::select(-n) |> 
+  paths <- dplyr::left_join(paths, zero_paths_df, by = "segment") |>
+    dplyr::filter(.data$n > 0) |>
+    dplyr::select(-dplyr::all_of("n")) |>
     remove_duplicate_paths()
   
   
@@ -318,48 +317,34 @@ read_hefty_old <- function(fname) {
 
 
 remove_duplicate_paths <- function(paths) {
- stopifnot(inherits(paths, "data.frame"), c("segment", 'time', "temperature") %in% names(paths))
+  stopifnot(inherits(paths, "data.frame"), c("segment", "time", "temperature") %in% names(paths))
 
-  group_sig <- paths |> 
-    dplyr::group_by(segment) |> 
-    dplyr::arrange(time, temperature, .by_group = TRUE) |> 
-    dplyr::summarise(sig = paste(time, temperature, collapse = ";"), .groups = "drop")
-  
+  # signature of each path: its vertices, sorted by time and then temperature
+  ord <- order(paths$segment, paths$time, paths$temperature)
+  sig <- tapply(
+    paste(paths$time[ord], paths$temperature[ord]),
+    paths$segment[ord],
+    paste,
+    collapse = ";"
+  )
+  sig <- sig[!is.na(sig)] # tapply() returns NA for unused factor levels
+
   # find duplicates
-  dup_segments <- group_sig$segment[duplicated(group_sig$sig) |
-                                      duplicated(group_sig$sig, fromLast = TRUE)]
-  
+  dup_segments <- names(sig)[duplicated(sig) | duplicated(sig, fromLast = TRUE)]
+
   if (length(dup_segments) > 1) {
-    unique_segments <- group_sig |> 
-      dplyr::distinct(sig, .keep_all = TRUE)
-    
-    dplyr::filter(paths, segment %in% unique_segments$segment)
+    unique_segments <- names(sig)[!duplicated(sig)]
+    dplyr::filter(paths, as.character(.data$segment) %in% unique_segments)
   } else {
     paths
   }
 }
 
 
-#' Remove orphan paths
-#'
-#' Sometimes HeFTy produces paths that do not start at the time = 0.
-#' These "orphan" paths are not valid and should be removed. This function removes
-#' paths that only exist at times greater than `min_time` (default = 0).
-#'
-#' @param x data.frame with time, temperature and segment columns
-#' @param min_time numeric. Minimum time to consider a path valid (default is 0).
-#' Paths with segments that only exist at times greater than `min_time` will be removed.
-#'
-#' @returns data.frame with orphan paths removed.
-#' @importFrom dplyr group_by summarise filter pull
-#' @export
 clean_HeFTy <- function(x, min_time = 0) {
-  segment <- time <- NULL
   stopifnot(inherits(x, "data.frame"), c("segment", "time") %in% names(x))
-  orphan <- group_by(x, segment) |>
-    summarise(time = min(time)) |>
-    filter(time != min_time) |>
-    pull(segment)
+  first_time <- tapply(x$time, x$segment, min)
+  orphan <- names(first_time)[!is.na(first_time) & first_time != min_time]
 
-  filter(x, !segment %in% orphan)
+  dplyr::filter(x, !as.character(.data$segment) %in% orphan)
 }

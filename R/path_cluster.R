@@ -10,8 +10,8 @@
 #' @param k an integer scalar or vector with the desired number of groups.
 #' Ignored when `dist` equal to `dbscan` or `hdbscan` (**see Note**).
 #' @param dist character. Algorithm to calculate a dissimilarity matrix
-#' (distance) for lines; either `Hausdorff` (the default), or
-#' `Frechet`.
+#' (distance) for lines; either `Hausdorff` (the default), `Frechet`, or `Time`
+#' (see [path_diss()]). Only used if `x` is not already a `"tTdiss"` object.
 #' @param method character. Clustering method to be applied. Currently implemented are
 #' \describe{
 #'  \item{`"hclust"`}{Hierarchical Clustering using [stats::hclust()], the default)}
@@ -78,8 +78,6 @@
 #'
 #' # cluster the paths
 #' cluster_paths(tT_paths, k = 3)
-#' 
-#' cluster_paths(tT_paths, k = 3, dist = "Time")
 cluster_paths <- function(
     x, k,
     dist = c("Hausdorff", "Frechet", "Time"),
