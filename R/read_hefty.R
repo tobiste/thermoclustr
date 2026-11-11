@@ -354,6 +354,7 @@ remove_duplicate_paths <- function(paths) {
 #' @importFrom dplyr group_by summarise filter pull
 #' @export
 clean_HeFTy <- function(x, min_time = 0) {
+  segment <- time <- NULL
   stopifnot(inherits(x, "data.frame"), c("segment", "time") %in% names(x))
   orphan <- group_by(x, segment) |>
     summarise(time = min(time)) |>

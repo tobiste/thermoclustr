@@ -179,6 +179,8 @@ path_distances <- function(x, which = c("Hausdorff", "Frechet"), par = 0) {
   CPL_geos_dist(x, x, which, par) |> as.dist()
 }
 
+#' Pairwise path distances 
+#' @noRd
 path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1)){
   segment <- NULL
   dist <- match.arg(dist)
@@ -199,7 +201,7 @@ path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densif
 
 #' Pairwise path distances computed in parallel
 #'
-#' Uses exactly the same GEOS routine as [path_distances_R()], so that the
+#' Uses exactly the same GEOS routine as `path_distances_R()`, so that the
 #' result is identical to the serial version. Only the lower triangle is
 #' computed (row `i` against paths `1..(i-1)`), and rows are interleaved across
 #' chunks to balance the workload.
@@ -269,7 +271,7 @@ path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"
 
 paths2lines <- function(x, simplify = 0){
   sf::st_as_sf(x, coords = c("time", "temperature")) |>
-    dplyr::group_by(segment) |>
+    dplyr::group_by("segment") |>
     dplyr::summarise(do_union = FALSE) |>
     sf::st_cast("LINESTRING") |>
     sf::st_simplify(dTolerance = simplify)

@@ -90,7 +90,7 @@ kde2d.weighted <- function(x, y, w, h, n = 25, lims = c(range(x), range(y))) {
   h <- h / 4
   ax <- outer(gx, x, "-") / h[1] # distance of each point to each grid point in x-direction
   ay <- outer(gy, y, "-") / h[2] # distance of each point to each grid point in y-direction
-  z <- (matrix(rep(w, n), nrow = n, ncol = nx, byrow = TRUE) * matrix(dnorm(ax), n, nx)) %*% t(matrix(dnorm(ay), n, nx)) / (sum(w) * h[1] * h[2]) # z is the density
+  z <- (matrix(rep(w, n), nrow = n, ncol = nx, byrow = TRUE) * matrix(stats::dnorm(ax), n, nx)) %*% t(matrix(stats::dnorm(ay), n, nx)) / (sum(w) * h[1] * h[2]) # z is the density
   return(list(x = gx, y = gy, z = z))
 }
 

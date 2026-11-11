@@ -12,7 +12,7 @@
 #' 
 #' @seealso [gof_weighting()] for rescaling goodness-of-fit values to weights.
 #'
-#' @importFrom dplyr group_by summarise select filter
+#' @importFrom dplyr group_by summarise select filter pull
 #' @importFrom purrr map_dbl
 #' @importFrom Hmisc wtd.quantile wtd.var
 #'
@@ -25,26 +25,26 @@
 path_statistics <- function(x, w = NULL, breaks = 50) {
   if (inherits(x, "HeFTy")) x <- x$paths
 
-  bins <- time <- temperature <- time_min <- time_median <- time_max <- temp_q <- temp_min <- temp_5 <- temp_median <- temp_95 <- temp_max <- temp_sd <- temp_IQR <- NULL
-  x$bins <- cut(x$time, breaks = breaks)
+  # bins <- time <- temperature <- time_min <- time_median <- time_max <- temp_q <- temp_min <- temp_5 <- temp_mean <- temp_median <- temp_95 <- temp_max <- temp_sd <- temp_IQR <- NULL
+  x[, 'bins'] <- cut(pull(x, 'time'), breaks = breaks)
   if(is.null(w)) w <- rep(1, nrow(x))
-  x$w <- w
+  x[, 'w'] <- w
 
   dplyr::group_by(x, bins, .add = TRUE) |>
-    dplyr::filter(!is.na(time), !is.na(temperature)) |> 
+    dplyr::filter(!is.na('time'), !is.na('temperature')) |> 
     dplyr::summarise(
-      time_min = min(time, na.rm = TRUE),
-      time_median = Hmisc::wtd.quantile(time, w, probs = 0.5, na.rm = TRUE),
-      time_max = max(time, na.rm = TRUE),
-      temp_mean = Hmisc::wtd.mean(temperature, w, na.rm = TRUE),
-      temp_sd = weighted_sd(temperature, w, na.rm = TRUE),
-      temp_IQR = diff(Hmisc::wtd.quantile(temperature, w, probs = c(0.25, 0.75), na.rm = TRUE)),
-      temp_median =  Hmisc::wtd.quantile(temperature, w, probs = 0.5, na.rm = TRUE),
-      temp_q = list(Hmisc::wtd.quantile(temperature, w, probs = c(0.05, 0.95), na.rm = TRUE)),
+      'time_min' = min(time, na.rm = TRUE),
+      'time_median' = Hmisc::wtd.quantile(time, w, probs = 0.5, na.rm = TRUE),
+      'time_max' = max(time, na.rm = TRUE),
+      'temp_mean' = Hmisc::wtd.mean(temperature, w, na.rm = TRUE),
+      'temp_sd' = weighted_sd(temperature, w, na.rm = TRUE),
+      'temp_IQR' = diff(Hmisc::wtd.quantile(temperature, w, probs = c(0.25, 0.75), na.rm = TRUE)),
+      'temp_median' =  Hmisc::wtd.quantile(temperature, w, probs = 0.5, na.rm = TRUE),
+      'temp_q' = list(Hmisc::wtd.quantile(temperature, w, probs = c(0.05, 0.95), na.rm = TRUE)),
       # temp_5 = stats::quantile(temperature, probs = .05),
       # temp_95 = stats::quantile(temperature, probs = .95),
-      temp_max = max(temperature, na.rm = TRUE),
-      temp_min = min(temperature, na.rm = TRUE),
+      'temp_max' = max(temperature, na.rm = TRUE),
+      'temp_min' = min(temperature, na.rm = TRUE),
       .groups = "drop"
     ) |>
     dplyr::mutate(

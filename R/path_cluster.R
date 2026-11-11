@@ -78,9 +78,11 @@
 #'
 #' # cluster the paths
 #' cluster_paths(tT_paths, k = 3)
+#' 
+#' cluster_paths(tT_paths, k = 3, dist = "Time")
 cluster_paths <- function(
     x, k,
-    dist = c("Hausdorff", "Frechet"),
+    dist = c("Hausdorff", "Frechet", "Time"),
     method = c("hclust", "kmeans", "pam", "dbscan", "hdbscan", "specc", "diana", "agnes", "clara", "fanny"),
     naming = c("asis", "GOF", "size"),
     warn = TRUE,

@@ -310,6 +310,7 @@ ggplot(tT_diss_mds, aes(V1, V2, color = cluster)) +
   scale_color_viridis_d(aesthetics = c("fill", "color"), begin = .1, end = .9) +
   labs(title = "Multidimensional scaling of paths", x = "Dim 1", y = "Dim 2") 
 ```
+
 > Note that MDS is a dimension-reducing transformation Thus, the 2D representation if 
 only a modified projection of the true relationship of the data and thus can 
 depict distortions and overlaps.

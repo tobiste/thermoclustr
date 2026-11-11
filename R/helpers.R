@@ -14,6 +14,7 @@
 #' @references https://en.wikipedia.org/wiki/Beta_distribution
 #' 
 #' @seealso [beta-stats], [stats::Beta]
+#' @importFrom stats var
 #'
 #' @examples
 #' set.seed(20250411)
@@ -21,7 +22,7 @@
 #' fitbeta(x)
 fitbeta <- function(x, range = c(0, 1), na.rm = FALSE){
   xm <- (mean(x, na.rm = na.rm) - range[1]) / (range[2] - range[1])
-  xv <- var(x, na.rm = na.rm) / (range[2] - range[1])^2
+  xv <- stats::var(x, na.rm = na.rm) / (range[2] - range[1])^2
   
   temp1 <- xm * (1 - xm)
   
@@ -161,7 +162,7 @@ use_parallel <- function(use = TRUE, workers = NULL) {
   
   if (.Platform$OS.type == "windows") {
     future::plan(future::multisession, workers = workers)
-  } else {s
+  } else {
     
     # macOS + Linux
     future::plan(future::multicore, workers = workers)

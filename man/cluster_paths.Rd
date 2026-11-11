@@ -7,7 +7,7 @@
 cluster_paths(
   x,
   k,
-  dist = c("Hausdorff", "Frechet"),
+  dist = c("Hausdorff", "Frechet", "Time"),
   method = c("hclust", "kmeans", "pam", "dbscan", "hdbscan", "specc", "diana", "agnes",
     "clara", "fanny"),
   naming = c("asis", "GOF", "size"),
@@ -95,6 +95,8 @@ tT_paths$paths <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 
 # cluster the paths
 cluster_paths(tT_paths, k = 3)
+
+cluster_paths(tT_paths, k = 3, dist = "Time")
 }
 \seealso{
 \code{\link[=path_diss]{path_diss()}} for calculating dissimilarities and \code{\link[=path_nbclust]{path_nbclust()}}

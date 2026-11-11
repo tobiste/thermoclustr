@@ -142,7 +142,8 @@ importFrom(stats,
   cmdscale,
   cutree,
   hclust,
-  kmeans
+  kmeans,
+  var
 )
 importFrom(viridisLite,viridis)
 useDynLib(thermoclustr, .registration = TRUE)
