@@ -7,12 +7,12 @@
 #' @param x data.frame with `time` and `temperature` columns.
 #' @returns numeric vector of length 2 (names `time` and `temperature`).
 #' @noRd
-resolve_scale <- function(scale = "none", x) {
+resolve_scale <- function(scale = c("none", "range"), x) {
   if (is.numeric(scale)) {
     stopifnot(length(scale) == 2L, all(is.finite(scale)), all(scale > 0))
     return(stats::setNames(as.numeric(scale), c("time", "temperature")))
   }
-  scale <- match.arg(scale, c("none", "range"))
+  scale <- match.arg(scale)
   if (scale == "none") {
     return(c(time = 1, temperature = 1))
   }

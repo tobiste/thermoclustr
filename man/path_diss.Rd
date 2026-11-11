@@ -10,7 +10,7 @@ path_diss(
   dist = c("Hausdorff", "Frechet", "Time"),
   densify = 0,
   simplify = 0,
-  scale = "none",
+  scale = c("none", "range"),
   ...
 )
 
@@ -112,6 +112,10 @@ random_segments <- sample(unique(tT_paths$paths$segment), size = 100)
 tT_paths_rnd <- subset(tT_paths$paths, segment \%in\% random_segments)
 
 path_diss(tT_paths_rnd)
+
+path_diss(tT_paths_rnd, dist = "Time")
+
+path_diss(tT_paths_rnd, scale = "range")
 
 \dontrun{
 use_parallel(TRUE)

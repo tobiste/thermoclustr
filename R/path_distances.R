@@ -85,6 +85,10 @@
 #'
 #' path_diss(tT_paths_rnd)
 #' 
+#' path_diss(tT_paths_rnd, dist = "Time")
+#' 
+#' path_diss(tT_paths_rnd, scale = "range")
+#' 
 #' \dontrun{
 #' use_parallel(TRUE)
 #' path_diss_parallel(tT_paths_rnd)
@@ -93,10 +97,11 @@
 NULL
 
 #' @rdname path_diss
-path_diss <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "none", ...) {
+path_diss <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c("none", "range"), ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
+  scale <- match.arg(scale)
   scale <- resolve_scale(scale, x)
   
   x_dist <- path_distances_R(x, dist, densify, simplify, scale)
