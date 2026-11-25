@@ -1,12 +1,12 @@
 combine_rows <- function(x) {
   xm <- as.matrix(x)
-
+  
   odd_rows <- xm[seq_along(xm[, 1]) %% 2 != 0, ] # all odd rows
   even_rows <- xm[seq_along(xm[, 1]) %% 2 == 0, ] # all even rows
-
+  
   time.col <- as.vector(t(odd_rows))
   temp.col <- as.vector(t(even_rows))
-
+  
   # n_pairs <- nrow(xm) / 2
   #
   # time.col <- matrix(xm[seq(1, nrow(xm), 2), ], ncol = ncol(xm), byrow = FALSE)
@@ -32,13 +32,13 @@ assign_segment <- function(x) { # create new function called assign_segment
   #   }
   # }
   # return(forcats::as_factor(segment)) # return the output of segment as a factor (this is easier for ggplot according to Tobi)
-
+  
   # Find where x increases or stays the same (mark with 1), where it decreases mark 0
   increases <- c(TRUE, x[-1] >= x[-length(x)])
-
+  
   # Cumulative sum of increases gives segment number
   segment <- cumsum(increases)
-
+  
   # Return factor
   as.factor(segment)
 }
@@ -86,14 +86,14 @@ list_to_matrix <- function(x, ncol = NULL, byrow = TRUE) {
 #' }
 read_hefty_xlsx <- function(fname) {
   Fit <- time <- Comp_GOF <- segment <- NULL
-
+  
   x <- readxl::read_xlsx(fname, sheet = 1, col_names = FALSE) # load t-T data
   GOF <- readxl::read_xlsx(fname, sheet = 2, col_names = TRUE) # load GOF sheet
-
+  
   hs.input <- dplyr::select(x, -1) |> # select and remove the '...1' from the column names
     combine_rows() |> # run combine_rows function
     dplyr::mutate(segment = assign_segment(time)) # run Assign_segment function on the time column of hs.input; then mutate function takes output of assign_segment
-
+  
   merge(hs.input, GOF, by = "segment") |>
     # dplyr::as_tibble() |>
     dplyr::mutate(
@@ -115,8 +115,10 @@ read_hefty_xlsx <- function(fname) {
 #' HeFTy output .txt file
 #'
 #' @param fname path to the .txt file that contains the HeFTy outputs
-#' @param remove_orphans logical. Whether to remove "orphan" paths, i.e. paths
-#' that do not start at time = 0. `TRUE` by default.
+#' @param remove_orphans logical. Whether to remove incomplete ("orphan") paths,
+#' see [clean_HeFTy()]: paths that do not start at time = 0 (young end), or whose
+#' oldest vertex is younger than the start of the oldest constraint box (old
+#' end). The number of removed paths is reported in a message. `TRUE` by default.
 #'
 #' @return object of class `"HeFTy"`, i.e. `list` of the individual paths,
 #' the constraints, the weighted mean path and the grain summary statistics.
@@ -129,12 +131,12 @@ read_hefty_xlsx <- function(fname) {
 #' read_hefty(path2myfile)
 read_hefty <- function(fname, remove_orphans = TRUE) {
   file <- parse_hefty(fname)
-
+  
   # extract individual paths
   individual_paths_loc <- match("Individual paths", sapply(file, `[`, 1))
   individual_data <- file[(individual_paths_loc + 4):length(file)]
   individual_paths_mat <- list_to_matrix(individual_data)
-
+  
   odd_idx <- seq(2, nrow(individual_paths_mat), by = 2)
   Comp_GOF <- as.numeric(individual_paths_mat[odd_idx, 2])
   GOF <- data.frame(
@@ -149,7 +151,7 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
   ) |>
     dplyr::mutate(Fit = factor(.data$Fit, levels = c(NA, "Acceptable", "Good", "Best")))
   time_loc <- grep("Time", individual_paths_mat[1, ]) + 1
-
+  
   path_data <- individual_paths_mat[, time_loc:ncol(individual_paths_mat)]
   paths <- combine_rows(path_data) |>
     dplyr::mutate(
@@ -159,7 +161,7 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
     dplyr::select(dplyr::all_of(c("segment", "time", "temperature", "Fit", "Comp_GOF"))) |>
     dplyr::arrange(.data$Fit, .data$Comp_GOF) |>
     dplyr::mutate(segment = forcats::fct_reorder(.data$segment, .data$Comp_GOF))
-
+  
   # remove empty paths
   zero_paths <- split(paths[, c('time', 'temperature')], paths$segment) |> 
     sapply(nrow)
@@ -171,8 +173,6 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
     remove_duplicate_paths()
   
   
-  if (isTRUE(remove_orphans)) paths <- clean_HeFTy(paths)
-
   # extract weighted mean path
   wm_path_loc <- match("Weighted mean path", sapply(file, `[`, 1))
   wm_data <- file[wm_path_loc + c(1, 2)]
@@ -183,12 +183,12 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
     time = as.numeric(wm_numeric[, 1]),
     temperature = as.numeric(wm_numeric[, 2])
   )
-
+  
   # extract constraints
   inversion_terminated_loc <- grep("Inversion", file)
   constraint_data <- file[3:(inversion_terminated_loc - 1)]
   constraint_mat <- matrix(unlist(constraint_data, use.names = FALSE), ncol = 21, byrow = TRUE)[, 1:21]
-
+  
   constraints <- data.frame(
     constraint = as.factor(constraint_mat[, 1]),
     max_time = as.numeric(constraint_mat[, 2]),
@@ -212,11 +212,19 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
     mean_acc_temp = as.numeric(constraint_mat[, 20]),
     sd_acc_temp = as.numeric(constraint_mat[, 21])
   )
-
+  
+  # remove incomplete paths; the oldest constraint box is where every path starts
+  if (isTRUE(remove_orphans)) {
+    n0 <- length(unique(paths$segment))
+    paths <- clean_HeFTy(paths, old_time = constraints$min_time[which.max(constraints$max_time)])
+    n_removed <- n0 - length(unique(paths$segment))
+    if (n_removed > 0L) message(n_removed, " incomplete path(s) removed (see `remove_orphans`).")
+  }
+  
   summaries_loc <- grep("Summaries", file)
   summary_data <- file[summaries_loc:(wm_path_loc - 1)]
   summary_mat <- list_to_matrix(summary_data, ncol = 5, byrow = FALSE)[-1, ]
-
+  
   grain_summary <- data.frame(
     grain = summary_mat[, 1],
     mean = as.numeric(summary_mat[, 2]),
@@ -224,7 +232,7 @@ read_hefty <- function(fname, remove_orphans = TRUE) {
     min = as.numeric(summary_mat[, 4]),
     max = as.numeric(summary_mat[, 5])
   )
-
+  
   res <- list(
     paths = paths,
     constraints = constraints,
@@ -242,13 +250,13 @@ read_hefty_old <- function(fname) {
   Fit <- value <- Comp_GOF <- time <- segment <- temperature <- V1 <- V2 <- V3 <- V4 <- V5 <- constraint <- NULL
   file <- readLines(fname) |>
     strsplit("\t", useBytes = TRUE)
-
+  
   # extract individual paths
   individual_paths_loc <- grep("Individual paths", file)
   individual_paths_mat <- do.call(rbind, file[(individual_paths_loc + 4):length(file)])
-
+  
   odd <- seq_along(individual_paths_mat[, 1]) %% 2 == 0
-
+  
   GOF <- individual_paths_mat[odd, 2] |>
     as_tibble() |>
     rename(Comp_GOF = value) |>
@@ -263,7 +271,7 @@ read_hefty_old <- function(fname) {
       ),
       Fit = forcats::fct(Fit, levels = c(NA, "Acceptable", "Good", "Best"))
     )
-
+  
   time_loc <- grep("Time", individual_paths_mat[1, ]) + 1
   paths <- individual_paths_mat[, time_loc:ncol(individual_paths_mat)] |>
     as_tibble() |>
@@ -275,7 +283,7 @@ read_hefty_old <- function(fname) {
     dplyr::arrange(Fit, Comp_GOF) |>
     dplyr::mutate(segment = forcats::fct_reorder(segment, Comp_GOF)) |>
     as_tibble()
-
+  
   # extract weighted mean path
   wm_path_loc <- grep("Weighted mean path", file)
   wm <- do.call(rbind, file[wm_path_loc + c(1, 2)]) |>
@@ -284,19 +292,19 @@ read_hefty_old <- function(fname) {
     as_tibble() |>
     rename(time = V1, temperature = V2) |>
     mutate(across(everything(), as.numeric))
-
+  
   # extract constraints
   inversion_terminated_loc <- grep("Inversion", file)
   constr1 <- do.call(rbind, file[3:inversion_terminated_loc - 1])
-
+  
   constraints <- constr1[, 1:5] |>
     utils::tail(-1) |>
     as_tibble() |>
     rename("constraint" = V1, "max_time" = V2, "min_time" = V3, "max_temp" = V4, "min_temp" = V5) |>
     mutate(across(everything(), as.numeric),
-      constraint = forcats::as_factor(constraint)
+           constraint = forcats::as_factor(constraint)
     )
-
+  
   summaries_loc <- grep("Summaries", file)
   grain_summary <- do.call(rbind, file[summaries_loc:(wm_path_loc - 1)]) |>
     t() |>
@@ -304,7 +312,7 @@ read_hefty_old <- function(fname) {
     as_tibble() |>
     rename("grain" = V1, "mean" = V2, sd = V3, min = V4, max = V5) |>
     mutate(across(!matches("grain"), as.numeric))
-
+  
   res <- list(
     paths = paths,
     constraints = constraints,
@@ -318,7 +326,7 @@ read_hefty_old <- function(fname) {
 
 remove_duplicate_paths <- function(paths) {
   stopifnot(inherits(paths, "data.frame"), c("segment", "time", "temperature") %in% names(paths))
-
+  
   # signature of each path: its vertices, sorted by time and then temperature
   ord <- order(paths$segment, paths$time, paths$temperature)
   sig <- tapply(
@@ -328,10 +336,10 @@ remove_duplicate_paths <- function(paths) {
     collapse = ";"
   )
   sig <- sig[!is.na(sig)] # tapply() returns NA for unused factor levels
-
+  
   # find duplicates
   dup_segments <- names(sig)[duplicated(sig) | duplicated(sig, fromLast = TRUE)]
-
+  
   if (length(dup_segments) > 1) {
     unique_segments <- names(sig)[!duplicated(sig)]
     dplyr::filter(paths, as.character(.data$segment) %in% unique_segments)
@@ -341,10 +349,41 @@ remove_duplicate_paths <- function(paths) {
 }
 
 
-clean_HeFTy <- function(x, min_time = 0) {
+#' Remove incomplete HeFTy paths
+#'
+#' HeFTy output can contain paths that are cut off. These "orphans" lack
+#' their young end (the first vertex is not at `min_time`) or their old end (the
+#' oldest vertex is younger than the start of the oldest constraint box, i.e.
+#' the path never reaches the initial constraint that every acceptable path must
+#' satisfy). They do not cover the full time range, which shortens the common
+#' time interval of all paths (e.g., in [path_envelope()]).
+#'
+#' @param x a `data.frame` with the columns `segment` and `time`, e.g., the
+#' `paths` of the output of [read_hefty()].
+#' @param min_time numeric. Time at which every path has to start (the young
+#' end). Default is `0`.
+#' @param old_time numeric or `NULL`. Minimum time of the oldest vertex of every
+#' path, i.e., the lower time limit of the oldest constraint box.
+#' [read_hefty()] takes it from the constraints. Default `NULL` does not test
+#' the old end.
+#'
+#' @returns `x` without the rows of the incomplete paths.
+#' @export
+#' @examples
+#' path2myfile <- system.file("112-73_30_H1_50-inv.txt", package = "thermoclustr")
+#' hf <- read_hefty(path2myfile, remove_orphans = FALSE)
+#' length(unique(hf$paths$segment))
+#' oldest_box <- which.max(hf$constraints$max_time)
+#' cleaned <- clean_HeFTy(hf$paths, old_time = hf$constraints$min_time[oldest_box])
+#' length(unique(cleaned$segment))
+clean_HeFTy <- function(x, min_time = 0, old_time = NULL) {
   stopifnot(inherits(x, "data.frame"), c("segment", "time") %in% names(x))
   first_time <- tapply(x$time, x$segment, min)
-  orphan <- names(first_time)[!is.na(first_time) & first_time != min_time]
-
-  dplyr::filter(x, !as.character(.data$segment) %in% orphan)
+  orphan <- !is.na(first_time) & first_time != min_time
+  if (!is.null(old_time)) {
+    stopifnot(is.numeric(old_time), length(old_time) == 1L)
+    last_time <- tapply(x$time, x$segment, max)
+    orphan <- orphan | (!is.na(last_time) & last_time < old_time)
+  }
+  dplyr::filter(x, !as.character(.data$segment) %in% names(first_time)[orphan])
 }

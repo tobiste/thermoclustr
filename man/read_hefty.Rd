@@ -9,8 +9,10 @@ read_hefty(fname, remove_orphans = TRUE)
 \arguments{
 \item{fname}{path to the .txt file that contains the HeFTy outputs}
 
-\item{remove_orphans}{logical. Whether to remove "orphan" paths, i.e. paths
-that do not start at time = 0. \code{TRUE} by default.}
+\item{remove_orphans}{logical. Whether to remove incomplete ("orphan") paths,
+see \code{\link[=clean_HeFTy]{clean_HeFTy()}}: paths that do not start at time = 0 (young end), or whose
+oldest vertex is younger than the start of the oldest constraint box (old
+end). The number of removed paths is reported in a message. \code{TRUE} by default.}
 }
 \value{
 object of class \code{"HeFTy"}, i.e. \code{list} of the individual paths,
