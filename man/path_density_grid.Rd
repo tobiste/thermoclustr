@@ -11,6 +11,9 @@ path_density_grid(
   n_temp = 100L,
   time_range = NULL,
   temp_range = NULL,
+  disagg = 1L,
+  smooth = 1L,
+  smooth_fun = c("gaussian", "mean"),
   clip = FALSE
 )
 }
@@ -30,13 +33,48 @@ direction.}
 
 \item{time_range, temp_range}{numeric vectors of length 2 with the extent of
 the grid. Default to the ranges of the data. Paths are clipped to the grid.}
+
+\item{disagg}{integer. Disaggregation factor (default \code{1}, none). Every cell is
+split into \code{disagg} x \code{disagg} cells and the density is interpolated
+bilinearly between the cell centers, as in
+\code{terra::disagg(x, fact, method = "bilinear")}. Only affects the look of the
+raster: no information is added. For an exact density at a higher
+resolution, increase \code{n_time} and \code{n_temp} instead.}
+
+\item{smooth}{integer. Width of the moving window (in cells of the grid after
+disaggregation) used to smooth the density, as \code{w} in \code{terra::focal()}.
+Must be odd; \code{1} (default) means no smoothing. A vector of two values sets
+the window in time and in temperature direction, respectively. At the grid
+margin the window is reduced and the weights renormalized.}
+
+\item{smooth_fun}{\code{"gaussian"} (default) weights the cells in the window by a
+Gaussian kernel with a standard deviation of \code{smooth / 4} cells (i.e., the
+window reaches out to about two standard deviations), \code{"mean"} uses the
+unweighted mean (a box filter), as \code{fun = "mean"} in \code{terra::focal()}.}
+
+\item{clip}{logical. If \code{TRUE}, the grid is clipped along the polygon that
+envelopes all input paths, i.e., the area between the lowest and the highest
+temperature of any path at each time. All cells outside that polygon get
+\code{NA} instead of a density (and are dropped by \code{\link[=plot_path_density_grid]{plot_path_density_grid()}}).
+A cell is kept if it intersects the polygon, so no cell that a path passes
+through is ever removed. Because the density is exactly zero wherever no path
+is, clipping only changes cells that are empty: it separates empty cells
+\emph{inside} the envelope (density \code{0}) from those \emph{outside} of it (\code{NA}), which
+is visible when empty cells are shown (\code{zero = TRUE} in
+\code{\link[=plot_path_density_grid]{plot_path_density_grid()}}). Smoothing (\code{disagg}, \code{smooth}) is applied
+\emph{before} clipping: it spreads density beyond the paths, and \code{clip} removes
+the part that falls outside of the envelope. Default is \code{FALSE}.}
 }
 \value{
 a \code{data.frame} with one row per grid cell and the columns \code{time} and
 \code{temperature} (cell centers), \code{density} (weighted fraction of paths in the
-cell, summed over paths, per time column), and \code{ndensity} (\code{density}
-divided by its maximum). The grid edges are attached as the attributes
-\code{time_edges} and \code{temp_edges}.
+cell, summed over paths, per time column), \code{ndensity} (\code{density}
+divided by its maximum), and \code{cdensity} (\code{density} divided by the maximum of
+the same time column). The grid edges are attached as the attributes
+\code{time_edges} and \code{temp_edges}. If \code{clip = TRUE}, the attribute \code{envelope}
+is a \code{data.frame} with the lowest (\code{temp_min}) and highest (\code{temp_max})
+temperature of all paths within each time column of the grid, which
+defines the clipping polygon at the resolution of the grid.
 }
 \description{
 Counts how much of the time axis each path spends in each cell of a regular
@@ -48,6 +86,15 @@ weight, independent of the number of vertices describing it, of how steeply it
 runs, or of the grid resolution. The density in a cell is the weighted
 fraction of paths (per unit time) that pass through that cell, i.e. it is
 non-zero only where at least one path actually is.
+}
+\details{
+The order of operations is: exact occupancy density, then disaggregation
+(\code{disagg}), then smoothing (\code{smooth}), then clipping (\code{clip}). After
+disaggregation or smoothing, the density is no longer an exact occupancy:
+neighbouring cells and time columns are mixed, so that a path no longer adds
+its weight to a single cell per time column, and cells that no path passes
+through can have a density above zero. \code{cdensity} and \code{ndensity} are
+recomputed from the smoothed density.
 }
 \examples{
 data(tT_paths)

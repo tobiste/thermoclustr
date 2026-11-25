@@ -7,7 +7,7 @@
 plot_path_density_grid(
   x,
   normalize = c("column", "global"),
-  zero = TRUE,
+  zero = FALSE,
   clip = FALSE,
   ...
 )
@@ -41,8 +41,9 @@ Plot the occupancy density of t-T paths
 \examples{
 data(tT_paths)
 plot_path_density_grid(tT_paths, weights = "GOF")
+
+# show empty cells, but only within the envelope of the paths
 plot_path_density_grid(tT_paths, weights = "GOF", zero = TRUE, clip = TRUE)
 
-#' # show empty cells, but only within the envelope of the paths
 plot_path_density_grid(tT_paths, weights = "GOF", zero = TRUE, clip = TRUE)
 }
