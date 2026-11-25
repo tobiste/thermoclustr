@@ -4,7 +4,13 @@
 \alias{plot_path_density_grid}
 \title{Plot the occupancy density of t-T paths}
 \usage{
-plot_path_density_grid(x, normalize = c("column", "global"), zero = FALSE, ...)
+plot_path_density_grid(
+  x,
+  normalize = c("column", "global"),
+  zero = TRUE,
+  clip = FALSE,
+  ...
+)
 }
 \arguments{
 \item{x}{output of \code{\link[=path_density_grid]{path_density_grid()}} (or anything that is accepted by it,
@@ -16,6 +22,12 @@ the densest cell overall (\code{ndensity}).}
 
 \item{zero}{logical. Show cells that no path passes through? Default \code{FALSE}
 leaves them empty (transparent).}
+
+\item{clip}{logical. Clip the grid along the polygon enveloping all paths
+(see \code{\link[=path_density_grid]{path_density_grid()}}). Cells outside the polygon are never drawn. This
+is only visible with \code{zero = TRUE}, as empty cells are not drawn otherwise.
+If \code{x} is already a density grid, it must have been computed with
+\code{clip = TRUE}.}
 
 \item{...}{further arguments passed to \code{\link[=path_density_grid]{path_density_grid()}} if \code{x} is not
 already a density grid.}
@@ -29,4 +41,8 @@ Plot the occupancy density of t-T paths
 \examples{
 data(tT_paths)
 plot_path_density_grid(tT_paths, weights = "GOF")
+plot_path_density_grid(tT_paths, weights = "GOF", zero = TRUE, clip = TRUE)
+
+#' # show empty cells, but only within the envelope of the paths
+plot_path_density_grid(tT_paths, weights = "GOF", zero = TRUE, clip = TRUE)
 }

@@ -10,7 +10,8 @@ path_density_grid(
   n_time = 100L,
   n_temp = 100L,
   time_range = NULL,
-  temp_range = NULL
+  temp_range = NULL,
+  clip = FALSE
 )
 }
 \arguments{
