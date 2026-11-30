@@ -71,7 +71,7 @@ cooling_rates <- function(x) {
 #' Remove unrealistic time-temperature paths from HeFTy output
 #' 
 #' @inheritParams cooling_rates
-#' @param max_rate numeric. Maximum cooling rate (&deg;C/Myr) allowed. `100` by default
+#' @param max_rate numeric. Maximum cooling rate (&deg;C/Myr) allowed. `50` by default
 #' @param use_abs logical. Whether to use the absolute cooling/heating rate. 
 #' @param add_rates logical. Whether the rates should be appended to the output.
 #' 
@@ -84,17 +84,22 @@ cooling_rates <- function(x) {
 #' @examples
 #' data(tT_paths)
 #' res <- filter_cooling(tT_paths)
+#' head(res$paths)
 #' 
-#' # Compare number of paths:
-#' c("original" = nrow(tT_paths$paths), "filtered" = nrow(res$paths))
-filter_cooling <- function(x, max_rate = 100, use_abs = TRUE, add_rates = TRUE) {
+#' # Fraction of 'realistic' paths:
+#' length(unique(res$path$segment)) / length(unique(tT_paths$path$segment)) 
+filter_cooling <- function(x, max_rate = 50, use_abs = TRUE, add_rates = TRUE) {
   rates <- cooling_rates(x)
   
   stopifnot(is.numeric(max_rate), length(max_rate) == 1L, max_rate > 0)
   
   r    <- rates$rate
   test <- if (use_abs) abs(r) else r
-  keep <- !is.na(test) & test < max_rate
+  
+  # A path is unrealistic if any of its segments reaches the threshold.
+  # NA rates (e.g. first vertex of each path) do not count as unrealistic.
+  bad_paths <- unique(as.character(rates$segment[!is.na(test) & test >= max_rate]))
+  keep      <- !(as.character(rates$segment) %in% bad_paths)
   
   res <- rates[keep, , drop = FALSE]
   
