@@ -3,7 +3,7 @@
 \name{plot-paths}
 \alias{plot-paths}
 \alias{plot_paths}
-\alias{plot.Hefty}
+\alias{plot.HeFTy}
 \title{Plot the thermochronology paths}
 \usage{
 plot_paths(
@@ -16,7 +16,7 @@ plot_paths(
   ...
 )
 
-\method{plot}{Hefty}(x, ...)
+\method{plot}{HeFTy}(x, ...)
 }
 \arguments{
 \item{x}{either an object of class \code{"HeFTy"} (output of \code{\link[=read_hefty]{read_hefty()}}) or

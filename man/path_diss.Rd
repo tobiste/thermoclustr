@@ -166,11 +166,11 @@ set.seed(20250411)
 random_segments <- sample(unique(tT_paths$paths$segment), size = 100)
 tT_paths_rnd <- subset(tT_paths$paths, segment \%in\% random_segments)
 
-path_diss(tT_paths_rnd)
+path_diss(tT_paths_rnd, "Frechet")
 
 \dontrun{
 use_parallel(TRUE)
-path_diss_parallel(tT_paths_rnd)
+path_diss_parallel(tT_paths_rnd, dist = "Frechet")
 use_parallel(FALSE)
 }
 }

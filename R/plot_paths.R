@@ -133,6 +133,22 @@ plot_paths <- function(x, cluster = NULL, do.cluster = FALSE, cluster.params = l
 
 #' @rdname plot-paths
 #' @exportS3Method graphics::plot
-plot.Hefty <- function(x, ...){
+plot.HeFTy <- function(x, ...){
   plot_paths(x, ...)
+}
+
+#' Plot dissimilarities of time-temperature paths 
+#'
+#' @param x object of class `tTdiss`
+#' @param ... arguments passed to [graphics::plot()]
+#' @exportS3Method graphics::plot
+#' 
+#' @examples
+#' # example data
+#' data(tT_paths)
+#' 
+#' d <- path_diss(tT_paths)
+#' plot(d)
+plot.tTdiss <- function(x, ...){
+  plot(x$mds, ...)
 }

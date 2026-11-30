@@ -98,8 +98,8 @@ filter_cooling <- function(x, max_rate = 50, use_abs = TRUE, add_rates = TRUE) {
   
   # A path is unrealistic if any of its segments reaches the threshold.
   # NA rates (e.g. first vertex of each path) do not count as unrealistic.
-  bad_paths <- unique(as.character(rates$segment[!is.na(test) & test >= max_rate]))
-  keep      <- !(as.character(rates$segment) %in% bad_paths)
+  bad_paths <- unique(rates$segment[!is.na(test) & test >= max_rate])
+  keep      <- !(rates$segment %in% bad_paths)
   
   res <- rates[keep, , drop = FALSE]
   

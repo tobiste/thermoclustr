@@ -230,5 +230,3 @@ path_hcut <- function(x, k, FUN = stats::hclust, ...) {
   class(hc) <- c(class(hc), "hcut")
   hc
 }
-
-
