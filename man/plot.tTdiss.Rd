@@ -12,12 +12,14 @@
 \item{...}{arguments passed to \code{\link[graphics:plot]{graphics::plot()}}}
 }
 \description{
-Plot dissimilarities of time-temperature paths
+Plots the dissimilarities of time-temperature paths in a MDS plot
 }
 \examples{
 # example data
 data(tT_paths)
 
 d <- path_diss(tT_paths)
-plot(d)
+
+cl <- cluster_paths(d, 2)
+plot(d, col = cl$cluster, pch = 16)
 }

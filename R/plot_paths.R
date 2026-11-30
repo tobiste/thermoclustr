@@ -138,6 +138,8 @@ plot.HeFTy <- function(x, ...){
 }
 
 #' Plot dissimilarities of time-temperature paths 
+#' 
+#' Plots the dissimilarities of time-temperature paths in a MDS plot
 #'
 #' @param x object of class `tTdiss`
 #' @param ... arguments passed to [graphics::plot()]
@@ -148,7 +150,9 @@ plot.HeFTy <- function(x, ...){
 #' data(tT_paths)
 #' 
 #' d <- path_diss(tT_paths)
-#' plot(d)
+#' 
+#' cl <- cluster_paths(d, 2)
+#' plot(d, col = cl$cluster, pch = 16)
 plot.tTdiss <- function(x, ...){
   plot(x$mds, ...)
 }
