@@ -12,9 +12,9 @@ a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{se
 
 \item{max_rate}{numeric. Maximum cooling rate (°C/Myr) allowed. \code{50} by default}
 
-\item{use_abs}{logical. Whether to use the absolute cooling/heating rate.}
+\item{use_abs}{logical. Whether to use the absolute cooling/heating rate. \code{TRUE} by default}
 
-\item{add_rates}{logical. Whether the rates should be appended to the output.}
+\item{add_rates}{logical. Whether the rates should be appended to the output. \code{TRUE} by default}
 }
 \value{
 same object class as input containing only rate-filtered paths. If \code{add_rates=TRUE}, the cooling rates are appended.

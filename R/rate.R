@@ -72,8 +72,8 @@ cooling_rates <- function(x) {
 #' 
 #' @inheritParams cooling_rates
 #' @param max_rate numeric. Maximum cooling rate (&deg;C/Myr) allowed. `50` by default
-#' @param use_abs logical. Whether to use the absolute cooling/heating rate. 
-#' @param add_rates logical. Whether the rates should be appended to the output.
+#' @param use_abs logical. Whether to use the absolute cooling/heating rate. `TRUE` by default
+#' @param add_rates logical. Whether the rates should be appended to the output. `TRUE` by default
 #' 
 #' @return same object class as input containing only rate-filtered paths. If `add_rates=TRUE`, the cooling rates are appended.
 #' 
