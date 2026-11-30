@@ -10,7 +10,11 @@ path_diss(
   dist = c("Hausdorff", "Frechet", "Time"),
   densify = 0,
   simplify = 0,
-  scale = c("none", "range"),
+  scale = "none",
+  sigma_time = c(rel = 0.1, abs = 1),
+  sigma_temp = 10,
+  sigma_step = 0.25,
+  max_spacing = 1,
   ...
 )
 
@@ -20,6 +24,10 @@ path_diss_parallel(
   densify = 0,
   simplify = 0,
   scale = "none",
+  sigma_time = c(rel = 0.1, abs = 1),
+  sigma_temp = 10,
+  sigma_step = 0.25,
+  max_spacing = 1,
   ...
 )
 }
@@ -29,6 +37,10 @@ a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{se
 
 \item{dist}{character. Algorithm to calculate a dissimilarity matrix
 (distance) for lines; either \code{Hausdorff} (the default), \code{Frechet}, or \code{Time}.
+\code{Frechet} is the continuous Frechet distance of the piecewise-linear paths,
+computed exactly (Alt and Godau, 1995) on the vertices of the paths; it does
+not depend on \code{max_spacing} or \code{densify}. It respects the order of the points
+along the paths, whereas the Hausdorff distance treats paths as sets of points.
 \code{Time} is the largest temperature difference between two paths at the same
 time, \eqn{\max_t |T_A(t) - T_B(t)|}. It is computed exactly on the
 piecewise-linear paths, does not depend on the number of vertices, and is
@@ -36,7 +48,8 @@ independent of the time unit. All paths must share a common time interval
 (see \code{\link[=crop_paths]{crop_paths()}}).}
 
 \item{densify}{numeric. optionally use a value
-between 0 and 1 to densify the geometry description. Default is 0.}
+between 0 and 1 to densify the geometry description (GEOS; Hausdorff only,
+\code{max_spacing} is the preferred way to densify). Default is 0.}
 
 \item{simplify}{numeric. Optional tolerance parameter to specify the
 amount of simplification of path geometries in order to save processing time.
@@ -46,13 +59,41 @@ The simplification is applied before the densification.
 Some good values are 0.5, 2.5, 5, and 10. Default is 0 (no simplification).}
 
 \item{scale}{either \code{"none"} (the default; raw units, i.e. Ma and degrees C),
-\code{"range"} (time and temperature are each divided by their range in \code{x}), or a
+\code{"range"} (time and temperature are each divided by their range in \code{x}),
+\code{"uncertainty"} (time and temperature are expressed in units of their
+uncertainties, see Details and \code{sigma_time}, \code{sigma_temp}), or a
 numeric vector of length 2 with the divisors for time and temperature
 (e.g., the ranges of the constraint boxes, \code{c(400, 250)}). Scaling is applied
-to the geometry used for the \code{"Hausdorff"} and \code{"Frechet"} distances only; the
+to the geometry used for the \code{"Hausdorff"} and \code{"Frechet"} distances only
+(for \code{dist = "Time"}, only the temperature scale is used); the
 returned \code{paths} remain in original units. Without scaling, Ma and degrees C
-are treated as commensurable, and the distances (and clusters) change if the
-time unit is changed.}
+are treated as commensurable (1 Ma counts as much as 1 degree C), and the
+distances (and clusters) change if the time unit is changed or another
+relative weighting of time and temperature is chosen.}
+
+\item{sigma_time}{numeric vector of length 2 (\code{c(rel = , abs = )}, or
+unnamed in that order). Age uncertainty used for \code{scale = "uncertainty"}:
+relative part (fraction of the age, default \code{0.10}) and absolute floor in Ma
+(default \code{1}) that applies to young ages.}
+
+\item{sigma_temp}{numeric. Temperature uncertainty (resolution) in degrees C
+used for \code{scale = "uncertainty"}. Default is \code{10}.}
+
+\item{sigma_step}{numeric. For \code{scale = "uncertainty"}, the paths are
+subdivided into pieces of at most \code{sigma_step} uncertainty units before the
+time axis is transformed (default \code{0.25}). Smaller values follow the curved
+time axis more closely and take longer. The default \code{0.25} was chosen because
+coarser subdivisions changed the cluster assignments of weakly structured
+data (see the discretization test in the reviewer test script).}
+
+\item{max_spacing}{numeric. Maximum spacing (in Ma and degrees C, Euclidean
+length along the path) to which every path is subdivided before the
+distances are computed. The default \code{1} gives about one point per Ma and per
+degree C. Subdivision adds no information; it makes the Hausdorff distance
+independent of the number and placement of the vertices written by the
+inversion program. Use \code{0} to use the original vertices only. Applied before
+\code{scale}, ignored for \code{scale = "uncertainty"} (see \code{sigma_step}) and for
+\code{dist = "Frechet"} and \code{dist = "Time"}.}
 
 \item{...}{(optional) arguments passed to \code{\link[=cluster_tendency]{cluster_tendency()}}.}
 }
@@ -71,9 +112,23 @@ Calculates the dissimilarity matrix and Hopkins statistic for
 thermochronology cooling paths using the \emph{Hausdorff} or the \emph{Fréchet distance}.
 }
 \details{
+Time must be given in Ma and temperature in degrees C; with the
+default \code{scale = "none"} these units are used as they are.
+
 \code{path_diss_parallel()} returns the same dissimilarities as
 \code{path_diss()} but distributes the pairwise calculations over the workers of
 the current \code{future} plan (see \code{\link[=use_parallel]{use_parallel()}}).
+
+With \code{scale = "uncertainty"}, the distances are expressed in units of
+the data uncertainties, so that they are unit-free. The temperature axis is
+divided by \code{sigma_temp}. The age uncertainty is
+\eqn{\sigma(t) = \sqrt{a^2 + \rho^2 t^2}} with the absolute floor
+\eqn{a} and the relative part \eqn{\rho} (\code{sigma_time}), and the time axis is
+measured in units of this local uncertainty,
+\eqn{u(t) = \mathrm{asinh}(\rho t / a) / \rho}, which is
+about \eqn{t/a} for young ages and logarithmic for old ages. Because this
+transformation is not linear, straight path segments become curves; the paths
+are therefore subdivided before they are transformed.
 
 The Hausdorff distance is the greatest of all the distances from a
 point in one set to the closest point in the other set.
@@ -98,7 +153,7 @@ data(tT_paths)
 tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 
 # calculate the dissimilarities of the paths:
-tT_diss <- path_diss(tT_paths_subset, densify = 1)
+tT_diss <- path_diss(tT_paths_subset)
 
 # the `diss` object of the output can be used for clustering using any
 # available cluster algorithm, e.g.:
@@ -112,10 +167,6 @@ random_segments <- sample(unique(tT_paths$paths$segment), size = 100)
 tT_paths_rnd <- subset(tT_paths$paths, segment \%in\% random_segments)
 
 path_diss(tT_paths_rnd)
-
-path_diss(tT_paths_rnd, dist = "Time")
-
-path_diss(tT_paths_rnd, scale = "range")
 
 \dontrun{
 use_parallel(TRUE)

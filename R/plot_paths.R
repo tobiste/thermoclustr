@@ -23,21 +23,25 @@
 #' @returns plot
 #' @importFrom viridisLite viridis
 #' @importFrom graphics plot lines legend title mtext
-#' @export
+#' @name plot-paths
 #'
 #' @examples
 #' # example data
 #' data(tT_paths)
 #'
 #' # Plot the paths:
-#' plot_paths(tT_paths)
+#' plot(tT_paths)
 #'
 #' # Show predefined path clusters:
 #' cl <- cluster_paths(tT_paths, 2)
-#' plot_paths(tT_paths, cluster = cl)
+#' plot(tT_paths, cluster = cl)
 #'
 #' # Calculate cluster while plotting:
-#' plot_paths(tT_paths, do.cluster = TRUE, cluster.params = list(k = 3, method = "pam"))
+#' plot(tT_paths, do.cluster = TRUE, cluster.params = list(k = 3, method = "pam"))
+NULL
+
+#' @rdname plot-paths
+#' @export
 plot_paths <- function(x, cluster = NULL, do.cluster = FALSE, cluster.params = list(), pal = viridisLite::viridis, breaks = 5, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(c("segment", "time", "temperature") %in% colnames(x))
@@ -125,4 +129,10 @@ plot_paths <- function(x, cluster = NULL, do.cluster = FALSE, cluster.params = l
       graphics::title(main = "Inverse model thermal history paths")
     }
   }
+}
+
+#' @rdname plot-paths
+#' @exportS3Method graphics::plot
+plot.Hefty <- function(x, ...){
+  plot_paths(x, ...)
 }

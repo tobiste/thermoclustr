@@ -13,61 +13,6 @@ inline double point_dist(const NumericVector& a,
   return std::sqrt(sum);
 }
 
-// -------------------------------------------------------------
-// Continuous Frechet distance between polygonal curves P and Q
-// P: m x k matrix
-// Q: n x k matrix
-// -------------------------------------------------------------
-// [[Rcpp::export]]
-double cont_frechet_cpp(const NumericMatrix& P,
-                   const NumericMatrix& Q) {
-  
-  int m = P.nrow();
-  int n = Q.nrow();
-  
-  // empty handling (optional)
-  if (m == 0 && n == 0)
-    return 0.0;
-  if (m == 0 || n == 0)
-    return NA_REAL;
-  
-  // DP matrix
-  NumericMatrix ca(m, n);
-  
-  // initialize with sentinel
-  for (int i = 0; i < m; i++)
-    for (int j = 0; j < n; j++)
-      ca(i, j) = -1.0;
-  
-  // recursive function (memoized)
-  std::function<double(int,int)> c = [&](int i, int j) {
-    
-    if (ca(i,j) > -1.0)
-      return ca(i,j);
-    
-    double d = point_dist(P(i, _), Q(j, _));
-    
-    if (i == 0 && j == 0) {
-      ca(i,j) = d;
-    } else if (i > 0 && j == 0) {
-      ca(i,j) = std::max(c(i-1, 0), d);
-    } else if (i == 0 && j > 0) {
-      ca(i,j) = std::max(c(0, j-1), d);
-    } else {
-      double prev = std::min(
-        std::min(c(i-1, j), c(i-1, j-1)),
-        c(i, j-1)
-      );
-      ca(i,j) = std::max(prev, d);
-    }
-    return ca(i,j);
-  };
-  
-  return c(m-1, n-1);
-}
-
-
-
 // [[Rcpp::export]]
 double discrete_frechet_cpp(NumericMatrix A, NumericMatrix B) {
   
@@ -131,26 +76,6 @@ double discrete_frechet_cpp(NumericMatrix A, NumericMatrix B) {
 
 
 
-
-// -------------------------------------------------------------
-// Pairwise Frechet distance matrix (lower triangle)
-// -------------------------------------------------------------
-// [[Rcpp::export]]
-NumericMatrix pairwise_cont_frechet_cpp(List mats) {
-  
-  int n = mats.size();
-  NumericMatrix out(n, n);
-  
-  for (int i = 0; i < n; i++) {
-    NumericMatrix Pi = mats[i];
-    for (int j = 0; j < i; j++) {
-      NumericMatrix Pj = mats[j];
-      out(i, j) = cont_frechet_cpp(Pi, Pj);
-    }
-  }
-  
-  return out;
-}
 
 // -------------------------------------------------------------
 // Pairwise Frechet distance matrix (lower triangle)

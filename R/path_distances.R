@@ -7,30 +7,62 @@
 #' a `data.frame` containing the `time`, `temperature`, and `segment` columns of the modeled paths.
 #' @param dist character. Algorithm to calculate a dissimilarity matrix
 #' (distance) for lines; either `Hausdorff` (the default), `Frechet`, or `Time`.
+#' `Frechet` is the continuous Frechet distance of the piecewise-linear paths,
+#' computed exactly (Alt and Godau, 1995) on the vertices of the paths; it does
+#' not depend on `max_spacing` or `densify`. It respects the order of the points
+#' along the paths, whereas the Hausdorff distance treats paths as sets of points.
 #' `Time` is the largest temperature difference between two paths at the same
 #' time, \eqn{\max_t |T_A(t) - T_B(t)|}. It is computed exactly on the
 #' piecewise-linear paths, does not depend on the number of vertices, and is
 #' independent of the time unit. All paths must share a common time interval
 #' (see [crop_paths()]).
 #' @param scale either `"none"` (the default; raw units, i.e. Ma and degrees C),
-#' `"range"` (time and temperature are each divided by their range in `x`), or a
+#' `"range"` (time and temperature are each divided by their range in `x`),
+#' `"uncertainty"` (time and temperature are expressed in units of their
+#' uncertainties, see Details and `sigma_time`, `sigma_temp`), or a
 #' numeric vector of length 2 with the divisors for time and temperature
 #' (e.g., the ranges of the constraint boxes, `c(400, 250)`). Scaling is applied
-#' to the geometry used for the `"Hausdorff"` and `"Frechet"` distances only; the
+#' to the geometry used for the `"Hausdorff"` and `"Frechet"` distances only
+#' (for `dist = "Time"`, only the temperature scale is used); the
 #' returned `paths` remain in original units. Without scaling, Ma and degrees C
-#' are treated as commensurable, and the distances (and clusters) change if the
-#' time unit is changed.
+#' are treated as commensurable (1 Ma counts as much as 1 degree C), and the
+#' distances (and clusters) change if the time unit is changed or another
+#' relative weighting of time and temperature is chosen.
+#' @param sigma_time numeric vector of length 2 (`c(rel = , abs = )`, or
+#' unnamed in that order). Age uncertainty used for `scale = "uncertainty"`:
+#' relative part (fraction of the age, default `0.10`) and absolute floor in Ma
+#' (default `1`) that applies to young ages.
+#' @param sigma_temp numeric. Temperature uncertainty (resolution) in degrees C
+#' used for `scale = "uncertainty"`. Default is `10`.
+#' @param sigma_step numeric. For `scale = "uncertainty"`, the paths are
+#' subdivided into pieces of at most `sigma_step` uncertainty units before the
+#' time axis is transformed (default `0.25`). Smaller values follow the curved
+#' time axis more closely and take longer. The default `0.25` was chosen because
+#' coarser subdivisions changed the cluster assignments of weakly structured
+#' data (see the discretization test in the reviewer test script).
 #' @param densify numeric. optionally use a value
-#' between 0 and 1 to densify the geometry description. Default is 0.
+#' between 0 and 1 to densify the geometry description (GEOS; Hausdorff only,
+#' `max_spacing` is the preferred way to densify). Default is 0.
 #' @param simplify numeric. Optional tolerance parameter to specify the
 #' amount of simplification of path geometries in order to save processing time.
 #' The tolerance is in the same unit as temperature and should relate to the
 #' expected temperature spread.
 #' The simplification is applied before the densification.
 #' Some good values are 0.5, 2.5, 5, and 10. Default is 0 (no simplification).
+#' @param max_spacing numeric. Maximum spacing (in Ma and degrees C, Euclidean
+#' length along the path) to which every path is subdivided before the
+#' distances are computed. The default `1` gives about one point per Ma and per
+#' degree C. Subdivision adds no information; it makes the Hausdorff distance
+#' independent of the number and placement of the vertices written by the
+#' inversion program. Use `0` to use the original vertices only. Applied before
+#' `scale`, ignored for `scale = "uncertainty"` (see `sigma_step`) and for
+#' `dist = "Frechet"` and `dist = "Time"`.
 #' @param ... (optional) arguments passed to [cluster_tendency()].
 #'
-#' @details `path_diss_parallel()` returns the same dissimilarities as
+#' @details Time must be given in Ma and temperature in degrees C; with the
+#' default `scale = "none"` these units are used as they are.
+#'
+#' `path_diss_parallel()` returns the same dissimilarities as
 #' `path_diss()` but distributes the pairwise calculations over the workers of
 #' the current `future` plan (see [use_parallel()]).
 #'
@@ -42,6 +74,17 @@
 #' \item{`hopkins`}{the Hopkins statistic and its p-value.}
 #' \item{`mds`}{the multidimensional scaling coordinates of the dissimilarity matrix}
 #' }
+#'
+#' @details With `scale = "uncertainty"`, the distances are expressed in units of
+#' the data uncertainties, so that they are unit-free. The temperature axis is
+#' divided by `sigma_temp`. The age uncertainty is
+#' \eqn{\sigma(t) = \sqrt{a^2 + \rho^2 t^2}} with the absolute floor
+#' \eqn{a} and the relative part \eqn{\rho} (`sigma_time`), and the time axis is
+#' measured in units of this local uncertainty,
+#' \eqn{u(t) = \mathrm{asinh}(\rho t / a) / \rho}, which is
+#' about \eqn{t/a} for young ages and logarithmic for old ages. Because this
+#' transformation is not linear, straight path segments become curves; the paths
+#' are therefore subdivided before they are transformed.
 #'
 #' @details The Hausdorff distance is the greatest of all the distances from a
 #' point in one set to the closest point in the other set.
@@ -70,7 +113,7 @@
 #' tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 #'
 #' # calculate the dissimilarities of the paths:
-#' tT_diss <- path_diss(tT_paths_subset, densify = 1)
+#' tT_diss <- path_diss(tT_paths_subset)
 #'
 #' # the `diss` object of the output can be used for clustering using any
 #' # available cluster algorithm, e.g.:
@@ -85,10 +128,6 @@
 #'
 #' path_diss(tT_paths_rnd)
 #' 
-#' path_diss(tT_paths_rnd, dist = "Time")
-#' 
-#' path_diss(tT_paths_rnd, scale = "range")
-#' 
 #' \dontrun{
 #' use_parallel(TRUE)
 #' path_diss_parallel(tT_paths_rnd)
@@ -97,14 +136,13 @@
 NULL
 
 #' @rdname path_diss
-path_diss <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c("none", "range"), ...) {
+path_diss <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "none",
+                      sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
-  scale <- match.arg(scale)
-  scale <- resolve_scale(scale, x)
-  
-  x_dist <- path_distances_R(x, dist, densify, simplify, scale)
+  scale <- resolve_scale(scale, x, sigma_time, sigma_temp, sigma_step)
+  x_dist <- path_distances_R(x, dist, densify, simplify, scale, max_spacing)
   
   paths <- x_dist$paths
   dmat <- x_dist$dmat
@@ -123,24 +161,24 @@ path_diss <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, 
 
 #' @rdname path_diss
 #' @export
-path_diss_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "none", ...) {
+path_diss_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "none",
+                               sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
-  scale <- resolve_scale(scale, x)
-
-  x_dist <- path_distances_R_parallel(x, dist, densify, simplify, scale)
-
+  scale <- resolve_scale(scale, x, sigma_time, sigma_temp, sigma_step)
+  x_dist <- path_distances_R_parallel(x, dist, densify, simplify, scale, max_spacing)
+  
   paths <- x_dist$paths
   dmat <- x_dist$dmat
-
+  
   # Hopkins statistics
   h <- cluster_tendency(dmat, ...)
-
+  
   # MDS
   paths_mds <- stats::cmdscale(dmat)
   rownames(paths_mds) <- paths$segment
-
+  
   res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist, mds = paths_mds, scale = scale)
   class(res) <- append(class(res), "tTdiss")
   return(res)
@@ -179,12 +217,50 @@ CPL_geos_dist <- utils::getFromNamespace("CPL_geos_dist", "sf")
 #'
 #' @returns a `dist` object with the pairwise distances between paths.
 #' @noRd
-path_distances <- function(x, which = c("Hausdorff", "Frechet"), par = 0) {
+path_distances <- function(x, which = c("Hausdorff", "Frechet"), par = 0, fast = FALSE) {
   x <- sf::st_geometry(x)
+  # GEOS returns wrong values for the discrete Frechet distance of densified paths
+  # (checked against an exact dynamic program); Frechet always uses the exact
+  # continuous C++ routine (Alt and Godau)
+  if (identical(which, "Frechet")) return(hausdorff_fast(x, "Frechet"))
+  if (fast && identical(which, "Hausdorff") && par == 0) return(hausdorff_fast(x))
   CPL_geos_dist(x, x, which, par) |> as.dist()
 }
 
-path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1)){
+#' Is the point-to-point Hausdorff routine appropriate?
+#'
+#' Only for numerically scaled paths densified with `max_spacing`. GEOS measures
+#' from vertices to the segments of the other path, the fast routine from points
+#' to points; they differ by at most half the spacing (about 1e-3 for the data
+#' tested at a spacing of 1). For the original vertices (`max_spacing = 0`) and
+#' for the uncertainty scale (fine `sigma_step`), GEOS is kept.
+#' @noRd
+use_fast <- function(scale, max_spacing) {
+  is.null(attr(scale, "uncertainty")) && !is.null(max_spacing) && !is.na(max_spacing) && max_spacing > 0
+}
+
+#' Discrete Hausdorff distance between point sets (early termination)
+#'
+#' Exact Hausdorff distance between the vertices of the paths (point to point),
+#' computed with the early-break algorithm of Taha and Hanbury (2015).
+#' @param x `sfc` of LINESTRINGs.
+#' @returns a `dist` object.
+#' @noRd
+hausdorff_fast <- function(x, which = "Hausdorff") {
+  mats <- lapply(x, function(l) unclass(l)[, 1:2, drop = FALSE])
+  d <- if (identical(which, "Frechet")) pairwise_frechet_continuous_cpp(mats) else pairwise_hausdorff_early_cpp(mats)
+  attr(d, "Size") <- length(mats)
+  attr(d, "Diag") <- FALSE
+  attr(d, "Upper") <- FALSE
+  class(d) <- "dist"
+  d
+}
+
+#' Fixed spacing used for a distance (none for Frechet, which is exact on the vertices)
+#' @noRd
+spacing_for <- function(dist, max_spacing) if (identical(dist, "Frechet")) 0 else max_spacing
+
+path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1), max_spacing = 0){
   dist <- match.arg(dist)
   
   old_s2 <- suppressMessages(sf::sf_use_s2(FALSE))
@@ -195,7 +271,7 @@ path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densif
   if (dist == "Time") {
     dmat <- path_dist_time(x, as.character(paths$segment), scale_T = scale[["temperature"]])
   } else {
-    dmat <- suppressMessages(path_distances(scale_path_geometry(paths, scale), which = dist, par = densify))
+    dmat <- suppressMessages(path_distances(scale_path_geometry(paths, scale, spacing_for(dist, max_spacing)), which = dist, par = densify, fast = use_fast(scale, max_spacing)))
   }
   
   return(list(paths = paths, dmat = dmat))
@@ -209,33 +285,38 @@ path_distances_R <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densif
 #' chunks to balance the workload.
 #' @noRd
 #' @importFrom future.apply future_lapply
-path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1)) {
+path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = c(time = 1, temperature = 1), max_spacing = 0) {
   dist <- match.arg(dist)
-
+  
   suppressMessages({
     sf::sf_use_s2(FALSE)
     paths <- paths2lines(x, simplify)
     sf::sf_use_s2(TRUE)
   })
-
+  
   if (dist == "Time") {
     # vectorised and exact; no need to distribute the work
     return(list(paths = paths, dmat = path_dist_time(x, as.character(paths$segment), scale_T = scale[["temperature"]])))
   }
-
-  geom <- sf::st_geometry(scale_path_geometry(paths, scale))
+  
+  geom <- sf::st_geometry(scale_path_geometry(paths, scale, spacing_for(dist, max_spacing)))
   n <- length(geom)
   stopifnot(n >= 2L)
-
+  
+  if (dist == "Frechet" || (densify == 0 && dist == "Hausdorff" && use_fast(scale, max_spacing))) {
+    # the C++ routines are faster than distributing the GEOS calls
+    return(list(paths = paths, dmat = hausdorff_fast(geom, dist)))
+  }
+  
   n_chunks <- max(1L, min(n - 1L, 4L * future::nbrOfWorkers()))
   chunks <- split(2:n, rep_len(seq_len(n_chunks), n - 1L))
-
+  
   rows <- future.apply::future_lapply(chunks, function(idx) {
     lapply(idx, function(i) {
       as.vector(CPL_geos_dist(geom[i], geom[seq_len(i - 1L)], dist, densify))
     })
   })
-
+  
   out <- matrix(0, n, n)
   for (k in seq_along(chunks)) {
     for (j in seq_along(chunks[[k]])) {
@@ -243,7 +324,7 @@ path_distances_R_parallel <- function(x, dist = c("Hausdorff", "Frechet", "Time"
       out[i, seq_len(i - 1L)] <- rows[[k]][[j]]
     }
   }
-
+  
   return(list(paths = paths, dmat = stats::as.dist(out)))
 }
 
@@ -354,4 +435,3 @@ hausdorff_list_parallel <- function(x) {
   
   as.dist(out)
 }
-

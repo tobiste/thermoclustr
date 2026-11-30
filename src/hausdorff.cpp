@@ -1,102 +1,63 @@
 #include <Rcpp.h>
 using namespace Rcpp;
 
-// -------------------------------------------------------------
-// Euclidean distance matrix between P and Q
-// -------------------------------------------------------------
-NumericMatrix distmat_cpp(const NumericMatrix& P,
-                          const NumericMatrix& Q) {
-  
-  int m = P.nrow();
-  int n = Q.nrow();
-  int k = P.ncol();
-  
-  NumericMatrix D(m, n);
-  
+// Directed Hausdorff distance (squared) from P to Q with early termination
+// (Taha & Hanbury, 2015): once the nearest neighbour of a point of P is closer
+// than the largest nearest-neighbour distance found so far (cmax), the point
+// cannot increase the maximum and the scan of Q stops. The scan of Q starts at
+// the nearest neighbour of the previous point of P, because consecutive points of
+// a path have neighbouring nearest points. The result is exact.
+static double directed_hausdorff_sq(const double* px, const double* py, int m,
+                                    const double* qx, const double* qy, int n,
+                                    double cmax) {
+  int start = 0;
   for (int i = 0; i < m; i++) {
-    for (int j = 0; j < n; j++) {
-      double sum = 0.0;
-      for (int c = 0; c < k; c++) {
-        double d = P(i, c) - Q(j, c);
-        sum += d * d;
+    double mind = R_PosInf;
+    int arg = start;
+    bool below = false;
+    for (int s = 0; s < n; s++) {
+      int j = start + s;
+      if (j >= n) j -= n;
+      double dx = px[i] - qx[j];
+      double dy = py[i] - qy[j];
+      double d2 = dx * dx + dy * dy;
+      if (d2 < mind) {
+        mind = d2;
+        arg = j;
+        if (mind <= cmax) { below = true; break; }
       }
-      D(i, j) = std::sqrt(sum);
     }
+    start = arg;
+    if (!below && mind > cmax) cmax = mind;
   }
-  
-  return D;
+  return cmax;
 }
 
-// -------------------------------------------------------------
-// Directed Hausdorff distance h(P, Q)
-// max over points in P of the min distance to Q
-// -------------------------------------------------------------
-double directed_hausdorff(const NumericMatrix& P,
-                          const NumericMatrix& Q) {
-  
-  int m = P.nrow();
-  int n = Q.nrow();
-  int k = P.ncol();
-  
-  double max_min_dist = 0.0;
-  
-  for (int i = 0; i < m; i++) {
-    double min_dist = R_PosInf;
-    
-    for (int j = 0; j < n; j++) {
-      double sum = 0.0;
-      for (int c = 0; c < k; c++) {
-        double d = P(i, c) - Q(j, c);
-        sum += d * d;
-      }
-      double dist = std::sqrt(sum);
-      if (dist < min_dist)
-        min_dist = dist;
-    }
-    
-    if (min_dist > max_min_dist)
-      max_min_dist = min_dist;
-  }
-  return max_min_dist;
-}
-
-// -------------------------------------------------------------
-// Full symmetric Hausdorff
-// -------------------------------------------------------------
 // [[Rcpp::export]]
-double hausdorff_cpp(const NumericMatrix& P,
-                     const NumericMatrix& Q) {
-  
-  int m = P.nrow();
-  int n = Q.nrow();
-  
-  if (m == 0 && n == 0)
-    return 0.0;
-  if (m == 0 || n == 0)
-    return NA_REAL;   // or R_PosInf if preferred
-  
-  double hPQ = directed_hausdorff(P, Q);
-  double hQP = directed_hausdorff(Q, P);
-  
-  return (hPQ > hQP ? hPQ : hQP);
-}
-
-// -------------------------------------------------------------
-// Pairwise Hausdorff Distance Matrix (lower triangle only)
-// -------------------------------------------------------------
-// [[Rcpp::export]]
-NumericMatrix pairwise_hausdorff_cpp(List mats) {
-  
+NumericVector pairwise_hausdorff_early_cpp(const List& mats) {
   int n = mats.size();
-  NumericMatrix out(n, n);
+  std::vector<NumericMatrix> M(n);
+  for (int i = 0; i < n; i++) M[i] = as<NumericMatrix>(mats[i]);
   
-  for (int i = 0; i < n; i++) {
-    NumericMatrix Pi = mats[i];
-    for (int j = 0; j < i; j++) {
-      NumericMatrix Pj = mats[j];
-      out(i, j) = hausdorff_cpp(Pi, Pj);
+  NumericVector out((size_t)n * (n - 1) / 2);
+  size_t k = 0;
+  // order of stats::dist: column-wise lower triangle
+  for (int j = 0; j < n - 1; j++) {
+    for (int i = j + 1; i < n; i++) {
+      const NumericMatrix& P = M[i];
+      const NumericMatrix& Q = M[j];
+      int m = P.nrow(), q = Q.nrow();
+      if (m == 0 || q == 0) {
+        out[k++] = NA_REAL;
+        continue;
+      }
+      const double* px = &P[0]; const double* py = px + m;
+      const double* qx = &Q[0]; const double* qy = qx + q;
+      double c = directed_hausdorff_sq(px, py, m, qx, qy, q, 0.0);
+      c = directed_hausdorff_sq(qx, qy, q, px, py, m, c);
+      out[k++] = std::sqrt(c);
     }
+    if (j % 16 == 0) checkUserInterrupt();
   }
-  
   return out;
 }
