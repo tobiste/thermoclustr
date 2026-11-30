@@ -63,7 +63,7 @@ tT_paths_cropped$paths |>
   scale_y_reverse()
 ```
 
-<img src="man/figures/README-plot-1.png" width="100%" />
+<img src="man/figures/README-plot-1.png" alt="" width="100%" />
 
 The path density can be visualized using `plot_path_density_filled()`:
 
@@ -72,9 +72,10 @@ plot_path_density_filled(tT_paths_cropped, geom = "raster") +
   scale_x_reverse(position = "top") +
   scale_y_reverse() +
   scale_fill_viridis_c()
+#> densify_paths(): using 10 of 323 paths (GOF_rank = 10, samples = 100). Use `samples = "all"` to use all paths.
 ```
 
-<img src="man/figures/README-density-1.png" width="100%" />
+<img src="man/figures/README-density-1.png" alt="" width="100%" />
 
 To cluster the data, the following steps are required:
 
@@ -108,7 +109,7 @@ paths_clustered |>
   scale_color_viridis_d("Cluster", begin = .1, end = .9)
 ```
 
-<img src="man/figures/README-plot2-1.png" width="100%" />
+<img src="man/figures/README-plot2-1.png" alt="" width="100%" />
 
 ## Documentation
 
