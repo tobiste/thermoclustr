@@ -157,7 +157,11 @@ tT_diss <- path_diss(tT_paths_subset)
 
 # the `diss` object of the output can be used for clustering using any
 # available cluster algorithm, e.g.:
-stats::kmeans(tT_diss$diss, centers = 3)
+cl <- stats::kmeans(tT_diss$diss, centers = 3)
+print(cl)
+
+Plot the dissimilarities and cluster in a MDS plot:
+plot(tT_diss, col = cl$cluster)
 
 # using a random subset of paths (in case of too large data)
 set.seed(20250411)
@@ -173,4 +177,7 @@ use_parallel(TRUE)
 path_diss_parallel(tT_paths_rnd, dist = "Frechet")
 use_parallel(FALSE)
 }
+}
+\seealso{
+\code{\link[=plot.tTdiss]{plot.tTdiss()}}
 }

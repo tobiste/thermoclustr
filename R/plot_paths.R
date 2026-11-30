@@ -145,6 +145,8 @@ plot.HeFTy <- function(x, ...){
 #' @param ... arguments passed to [graphics::plot()]
 #' @exportS3Method graphics::plot
 #' 
+#' @seealso [path_diss()]
+#' 
 #' @examples
 #' # example data
 #' data(tT_paths)

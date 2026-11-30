@@ -23,3 +23,6 @@ d <- path_diss(tT_paths)
 cl <- cluster_paths(d, 2)
 plot(d, col = cl$cluster, pch = 16)
 }
+\seealso{
+\code{\link[=path_diss]{path_diss()}}
+}

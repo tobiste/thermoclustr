@@ -105,6 +105,8 @@
 #'
 #' @importFrom sf st_simplify st_distance st_as_sf st_cast sf_use_s2
 #' @name path_diss
+#' 
+#' @seealso [plot.tTdiss()]
 #'
 #' @export
 #'
@@ -117,8 +119,12 @@
 #'
 #' # the `diss` object of the output can be used for clustering using any
 #' # available cluster algorithm, e.g.:
-#' stats::kmeans(tT_diss$diss, centers = 3)
-#'
+#' cl <- stats::kmeans(tT_diss$diss, centers = 3)
+#' print(cl)
+#' 
+#' Plot the dissimilarities and cluster in a MDS plot:
+#' plot(tT_diss, col = cl$cluster)
+#' 
 #' # using a random subset of paths (in case of too large data)
 #' set.seed(20250411)
 #'
