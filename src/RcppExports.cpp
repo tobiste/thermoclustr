@@ -10,6 +10,20 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// pairwise_area_cpp
+NumericVector pairwise_area_cpp(NumericMatrix M, NumericVector t, int p, bool normalize);
+RcppExport SEXP _thermoclustr_pairwise_area_cpp(SEXP MSEXP, SEXP tSEXP, SEXP pSEXP, SEXP normalizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type M(MSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type t(tSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< bool >::type normalize(normalizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(pairwise_area_cpp(M, t, p, normalize));
+    return rcpp_result_gen;
+END_RCPP
+}
 // discrete_frechet_cpp
 double discrete_frechet_cpp(NumericMatrix A, NumericMatrix B);
 RcppExport SEXP _thermoclustr_discrete_frechet_cpp(SEXP ASEXP, SEXP BSEXP) {
@@ -71,6 +85,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_thermoclustr_pairwise_area_cpp", (DL_FUNC) &_thermoclustr_pairwise_area_cpp, 4},
     {"_thermoclustr_discrete_frechet_cpp", (DL_FUNC) &_thermoclustr_discrete_frechet_cpp, 2},
     {"_thermoclustr_pairwise_discr_frechet_cpp", (DL_FUNC) &_thermoclustr_pairwise_discr_frechet_cpp, 1},
     {"_thermoclustr_frechet_continuous_cpp", (DL_FUNC) &_thermoclustr_frechet_continuous_cpp, 3},

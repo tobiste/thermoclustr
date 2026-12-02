@@ -7,7 +7,7 @@
 cluster_paths(
   x,
   k,
-  dist = c("Hausdorff", "Frechet", "Time"),
+  dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"),
   method = c("hclust", "kmeans", "pam", "dbscan", "hdbscan", "specc", "diana", "agnes",
     "clara", "fanny"),
   naming = c("asis", "GOF", "size"),
@@ -26,7 +26,7 @@ modeled paths.}
 Ignored when \code{dist} equal to \code{dbscan} or \code{hdbscan} (\strong{see Note}).}
 
 \item{dist}{character. Algorithm to calculate a dissimilarity matrix
-(distance) for lines; either \code{Hausdorff} (the default), \code{Frechet}, or \code{Time}
+(distance) for lines; either \code{"L1"} (the default), \code{"L2"}. \code{"Linf"},  \code{"Hausdorff"} or\code{"Frechet"}
 (see \code{\link[=path_diss]{path_diss()}}). Only used if \code{x} is not already a \code{"tTdiss"} object.}
 
 \item{method}{character. Clustering method to be applied. Currently implemented are

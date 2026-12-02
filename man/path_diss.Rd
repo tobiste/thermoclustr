@@ -7,27 +7,29 @@
 \usage{
 path_diss(
   x,
-  dist = c("Hausdorff", "Frechet", "Time"),
+  dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"),
   densify = 0,
   simplify = 0,
-  scale = "none",
+  scale = "auto",
   sigma_time = c(rel = 0.1, abs = 1),
   sigma_temp = 10,
   sigma_step = 0.25,
   max_spacing = 1,
+  normalize = TRUE,
   ...
 )
 
 path_diss_parallel(
   x,
-  dist = c("Hausdorff", "Frechet", "Time"),
+  dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"),
   densify = 0,
   simplify = 0,
-  scale = "none",
+  scale = "auto",
   sigma_time = c(rel = 0.1, abs = 1),
   sigma_temp = 10,
   sigma_step = 0.25,
   max_spacing = 1,
+  normalize = TRUE,
   ...
 )
 }
@@ -35,48 +37,40 @@ path_diss_parallel(
 \item{x}{either an object of class \code{"HeFTy"} (output of \code{\link[=read_hefty]{read_hefty()}}) or
 a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{segment} columns of the modeled paths.}
 
-\item{dist}{character. Algorithm to calculate a dissimilarity matrix
-(distance) for lines; either \code{Hausdorff} (the default), \code{Frechet}, or \code{Time}.
-\code{Frechet} is the continuous Frechet distance of the piecewise-linear paths,
-computed exactly (Alt and Godau, 1995) on the vertices of the paths; it does
-not depend on \code{max_spacing} or \code{densify}. It respects the order of the points
-along the paths, whereas the Hausdorff distance treats paths as sets of points.
-\code{Time} is the largest temperature difference between two paths at the same
-time, \eqn{\max_t |T_A(t) - T_B(t)|}. It is computed exactly on the
-piecewise-linear paths, does not depend on the number of vertices, and is
-independent of the time unit. All paths must share a common time interval
-(see \code{\link[=crop_paths]{crop_paths()}}).}
+\item{dist}{character. Distance between two paths: \code{"L1"} (the default),
+\code{"L2"}, \code{"Linf"} (alias \code{"Time"}), \code{"Hausdorff"} or \code{"Frechet"}. See Details.
+\code{"L1"}, \code{"L2"} and \code{"Linf"} require that all paths share a common time
+interval (see \code{\link[=crop_paths]{crop_paths()}}).}
 
-\item{densify}{numeric. optionally use a value
-between 0 and 1 to densify the geometry description (GEOS; Hausdorff only,
-\code{max_spacing} is the preferred way to densify). Default is 0.}
+\item{densify}{numeric. Optional value between \code{0} and \code{1} that densifies the
+geometry in GEOS (Hausdorff only; \code{1} adds no points). \code{max_spacing} is the
+preferred way to densify. Default is \code{0}.}
 
 \item{simplify}{numeric. Optional tolerance parameter to specify the
 amount of simplification of path geometries in order to save processing time.
 The tolerance is in the same unit as temperature and should relate to the
 expected temperature spread.
 The simplification is applied before the densification.
-Some good values are 0.5, 2.5, 5, and 10. Default is 0 (no simplification).}
+Some good values are \code{0.5}, \code{2.5}, \code{5}, and \code{10}. Default is \code{0} (no simplification).}
 
-\item{scale}{either \code{"none"} (the default; raw units, i.e. Ma and degrees C),
-\code{"range"} (time and temperature are each divided by their range in \code{x}),
-\code{"uncertainty"} (time and temperature are expressed in units of their
-uncertainties, see Details and \code{sigma_time}, \code{sigma_temp}), or a
-numeric vector of length 2 with the divisors for time and temperature
-(e.g., the ranges of the constraint boxes, \code{c(400, 250)}). Scaling is applied
-to the geometry used for the \code{"Hausdorff"} and \code{"Frechet"} distances only
-(for \code{dist = "Time"}, only the temperature scale is used); the
-returned \code{paths} remain in original units. Without scaling, Ma and degrees C
-are treated as commensurable (1 Ma counts as much as 1 degree C), and the
-distances (and clusters) change if the time unit is changed or another
-relative weighting of time and temperature is chosen.}
+\item{scale}{either \code{"auto"} (the default), \code{"none"} (raw units, i.e. Ma and
+°C), \code{"range"} (time and temperature are each divided by their range in
+\code{x}), \code{"uncertainty"} (time and temperature are expressed in units of their
+uncertainties, see Details and \code{sigma_time}, \code{sigma_temp}), or a numeric
+vector of length 2 with the divisors for time and temperature (e.g., the
+ranges of the constraint boxes, \code{c(400, 250)}).
+With \code{"auto"}, time is divided by its range in \code{x}, and temperature is also
+divided by its range for \code{"Hausdorff"} and \code{"Frechet"}. For \code{"L1"}, \code{"L2"} and
+\code{"Linf"} the temperature stays in °C; time scaling has no effect on these
+distances. Scaling is applied to the geometry used for \code{"Hausdorff"} and
+\code{"Frechet"} only; the returned \code{paths} remain in original units.}
 
 \item{sigma_time}{numeric vector of length 2 (\code{c(rel = , abs = )}, or
 unnamed in that order). Age uncertainty used for \code{scale = "uncertainty"}:
 relative part (fraction of the age, default \code{0.10}) and absolute floor in Ma
 (default \code{1}) that applies to young ages.}
 
-\item{sigma_temp}{numeric. Temperature uncertainty (resolution) in degrees C
+\item{sigma_temp}{numeric. Temperature uncertainty (resolution) in °C
 used for \code{scale = "uncertainty"}. Default is \code{10}.}
 
 \item{sigma_step}{numeric. For \code{scale = "uncertainty"}, the paths are
@@ -86,14 +80,21 @@ time axis more closely and take longer. The default \code{0.25} was chosen becau
 coarser subdivisions changed the cluster assignments of weakly structured
 data (see the discretization test in the reviewer test script).}
 
-\item{max_spacing}{numeric. Maximum spacing (in Ma and degrees C, Euclidean
-length along the path) to which every path is subdivided before the
-distances are computed. The default \code{1} gives about one point per Ma and per
-degree C. Subdivision adds no information; it makes the Hausdorff distance
-independent of the number and placement of the vertices written by the
-inversion program. Use \code{0} to use the original vertices only. Applied before
-\code{scale}, ignored for \code{scale = "uncertainty"} (see \code{sigma_step}) and for
-\code{dist = "Frechet"} and \code{dist = "Time"}.}
+\item{max_spacing}{numeric. Maximum spacing (in Ma and °C, Euclidean
+length along the path, measured before \code{scale} is applied) to which every
+path is subdivided before the \code{"Hausdorff"} distance is computed. The default
+\code{1} gives pieces of at most one Ma and one °C. Subdivision adds no
+information; it makes the Hausdorff distance independent of the number and
+placement of the vertices written by the inversion program. Use \code{0} to use
+the original vertices only. Ignored for \code{scale = "uncertainty"} (see
+\code{sigma_step}) and for all other distances, which are exact on the vertices.}
+
+\item{normalize}{logical. Only for \code{dist = "L1"} and \code{"L2"}. \code{TRUE} (the
+default) divides the integral by the length of the common time interval, as
+in the manuscript, so the result is the mean absolute (\code{L1}) or root-mean-square
+(\code{L2}) temperature difference in °C. \code{FALSE} omits this factor: \code{L1} is
+then in Ma x °C and \code{L2} in °C x Ma\if{html}{\out{<sup>}}1/2\if{html}{\out{</sup>}}. Rescaling
+all distances by a constant does not change the clusters.}
 
 \item{...}{(optional) arguments passed to \code{\link[=cluster_tendency]{cluster_tendency()}}.}
 }
@@ -102,22 +103,67 @@ inversion program. Use \code{0} to use the original vertices only. Applied befor
 \describe{
 \item{\code{paths}}{t-T paths as \code{sf} object in time-temperature space}
 \item{\code{diss}}{the \eqn{n \times n} dissimilarity matrix (\eqn{n} is number of paths)}
-\item{\code{method}}{the dissimilarity algorithm used}
+\item{\code{dist}}{the distance used}
 \item{\code{hopkins}}{the Hopkins statistic and its p-value.}
 \item{\code{mds}}{the multidimensional scaling coordinates of the dissimilarity matrix}
+\item{\code{scale}}{the divisors used for time and temperature}
 }
 }
 \description{
 Calculates the dissimilarity matrix and Hopkins statistic for
-thermochronology cooling paths using the \emph{Hausdorff} or the \emph{Fréchet distance}.
+thermochronology cooling paths using the \emph{Hausdorff} or \emph{Fréchet}
+distance (path shape), or the time-parameterised \emph{L1}, \emph{L2} and \emph{uniform}
+(L∞) distances (thermal state).
 }
 \details{
-Time must be given in Ma and temperature in degrees C; with the
-default \code{scale = "none"} these units are used as they are.
+A path is a piecewise-linear curve in the (time, temperature) plane. With
+\eqn{\|\cdot\|}{||.||} the Euclidean norm (after optional scaling), the
+dissimilarity between two paths \eqn{A} and \eqn{B} is one of:
 
-\code{path_diss_parallel()} returns the same dissimilarities as
-\code{path_diss()} but distributes the pairwise calculations over the workers of
-the current \code{future} plan (see \code{\link[=use_parallel]{use_parallel()}}).
+\describe{
+\item{\code{"Hausdorff"}}{The largest distance from a point of one path to the
+nearest point of the other path,
+\deqn{d_H(A,B) = \max\left\{\sup_{a\in A}\inf_{b\in B}\|a-b\|,\;
+  \sup_{b\in B}\inf_{a\in A}\|a-b\|\right\}}{d_H(A,B) = max(sup_a inf_b |a-b|, sup_b inf_a |a-b|)}
+Paths are treated as sets of points on their curves; the order along the
+paths is ignored.}
+\item{\code{"Frechet"}}{The shortest "leash" that allows a point moving along
+\eqn{A} and a point moving along \eqn{B} to traverse both paths from start
+to end without moving backwards,
+\deqn{d_F(A,B) = \inf_{\alpha,\beta}\max_{\tau\in[0,1]}
+  \|A(\alpha(\tau)) - B(\beta(\tau))\|}{d_F(A,B) = inf_{alpha,beta} max_tau |A(alpha(tau)) - B(beta(tau))|}
+where \eqn{\alpha} and \eqn{\beta} are continuous, non-decreasing maps of
+\eqn{[0,1]} onto itself. \eqn{\tau} is the progress of the joint traversal,
+not time. It is computed exactly for piecewise-linear paths (Alt and
+Godau, 1995).}
+\item{\code{"Linf"} (alias \code{"Time"})}{The uniform (\eqn{L_\infty}{L-infinity},
+Chebyshev) distance: the largest temperature difference at the same time,
+\deqn{d_\infty(A,B) = \max_{t\in[t_0,t_1]}|T_A(t) - T_B(t)|}{d_inf(A,B) = max_t |T_A(t) - T_B(t)|}
+on the common time interval \eqn{[t_0,t_1]}. It is the Fréchet distance
+with the identity as fixed parametrisation, is exact for piecewise-linear
+paths, and is independent of the time unit.}
+\item{\code{"L1"}}{The \eqn{L_1}{L1} distance: the average absolute temperature
+difference between two paths at the same time,
+\deqn{d_1(A,B) = \frac{1}{t_1 - t_0}\int_{t_0}^{t_1}|T_A(t) - T_B(t)|\,dt}{d_1(A,B) = 1/(t_1 - t_0) * integral_{t_0}^{t_1} |T_A(t) - T_B(t)| dt}
+on the common time interval \eqn{[t_0,t_1]}. Every part of the paths
+contributes, so a single vertex or a short excursion has little influence.
+The integral is exact for piecewise-linear paths: between neighbouring
+vertex times the difference \eqn{T_A - T_B} is linear, and where it changes
+sign both triangles on either side of the crossing are added.}
+\item{\code{"L2"}}{The \eqn{L_2}{L2} distance: the root-mean-square temperature
+difference between two paths at the same time,
+\deqn{d_2(A,B) = \left(\frac{1}{t_1 - t_0}\int_{t_0}^{t_1}\left(T_A(t) - T_B(t)\right)^2dt\right)^{1/2}}{d_2(A,B) = (1/(t_1 - t_0) * integral_{t_0}^{t_1} (T_A(t) - T_B(t))^2 dt)^(1/2)}
+on the common time interval \eqn{[t_0,t_1]}. Squaring weights large
+deviations more strongly than \code{"L1"}, but less strongly than the maximum
+in \code{"Linf"}. The integral is exact for piecewise-linear paths, since the
+integrand is a quadratic polynomial between neighbouring vertex times.}
+}
+
+\code{"L1"}, \code{"L2"} and \code{"Linf"} compare the paths at the same time. For the
+normalised distances (\code{normalize = TRUE}), Jensen's inequality gives
+\deqn{d_1(A,B) \le d_2(A,B) \le d_\infty(A,B).}{d_1(A,B) <= d_2(A,B) <= d_inf(A,B).}
+For the shape distances on a common time interval,
+\deqn{d_H(A,B) \le d_F(A,B) \le d_\infty(A,B).}{d_H(A,B) <= d_F(A,B) <= d_inf(A,B).}
 
 With \code{scale = "uncertainty"}, the distances are expressed in units of
 the data uncertainties, so that they are unit-free. The temperature axis is
@@ -130,12 +176,6 @@ about \eqn{t/a} for young ages and logarithmic for old ages. Because this
 transformation is not linear, straight path segments become curves; the paths
 are therefore subdivided before they are transformed.
 
-The Hausdorff distance is the greatest of all the distances from a
-point in one set to the closest point in the other set.
-The Fréchet distance additionally takes into account the location and
-ordering of the points along the curves (the "flow").
-}
-\note{
 The algorithm calculates the pairwise dissimilarities between the n
 paths and creates a n x n matrix.
 A large number of paths may end up in very long processing times and can
@@ -148,35 +188,58 @@ Additionally,
 the \code{simplify} parameter can be adjusted to reduce the number of vertices
 along the paths to speed up the processing time.
 }
+\note{
+Time must be given in Ma and temperature in °C. With the default
+\code{scale = "auto"}, time is divided by its range in the data (see \code{scale}).
+
+\code{path_diss_parallel()} returns the same dissimilarities as
+\code{path_diss()} but distributes the pairwise calculations over the workers of
+the current \code{future} plan (see \code{\link[=use_parallel]{use_parallel()}}).
+}
 \examples{
 data(tT_paths)
 tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 
-# calculate the dissimilarities of the paths:
+# calculate the dissimilarities of the paths (default: L1):
 tT_diss <- path_diss(tT_paths_subset)
 
 # the `diss` object of the output can be used for clustering using any
 # available cluster algorithm, e.g.:
-cl <- stats::kmeans(tT_diss$diss, centers = 3)
+cl <- stats::kmeans(tT_diss$diss, centers = 2)
 print(cl)
 
-Plot the dissimilarities and cluster in a MDS plot:
+# Plot the dissimilarities and cluster in a MDS plot:
 plot(tT_diss, col = cl$cluster)
 
 # using a random subset of paths (in case of too large data)
 set.seed(20250411)
 
 ## select 100 random path segments:
-random_segments <- sample(unique(tT_paths$paths$segment), size = 100)
+random_segments <- sample(unique(tT_paths$paths$segment), size = 200)
 tT_paths_rnd <- subset(tT_paths$paths, segment \%in\% random_segments)
 
-path_diss(tT_paths_rnd, "Frechet")
+path_diss(tT_paths_rnd, "Hausdorff", max_spacing = .5) |> plot(main = "Hausdorff")
+path_diss(tT_paths_rnd, "Frechet") |> plot(main = "Frechet")
+path_diss(tT_paths_rnd, "L1") |> plot(main = "L1")
+path_diss(tT_paths_rnd, "L2") |> plot(main = "L2")
+path_diss(tT_paths_rnd, "Linf") |> plot(main = "Linf")
 
 \dontrun{
 use_parallel(TRUE)
 path_diss_parallel(tT_paths_rnd, dist = "Frechet")
 use_parallel(FALSE)
 }
+}
+\references{
+Hausdorff, F. (1914). Grundzüge der Mengenlehre. Veit, Leipzig.
+
+Alt, H. and Godau, M. (1995). Computing the Fréchet distance between two
+polygonal curves. International Journal of Computational Geometry and
+Applications, 5, 75-91.
+
+Taha, A. A. and Hanbury, A. (2015). An efficient algorithm for calculating
+the exact Hausdorff distance. IEEE Transactions on Pattern Analysis and
+Machine Intelligence, 37, 2153-2163.
 }
 \seealso{
 \code{\link[=plot.tTdiss]{plot.tTdiss()}}

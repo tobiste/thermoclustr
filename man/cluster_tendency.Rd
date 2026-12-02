@@ -8,7 +8,8 @@ cluster_tendency(x, m = NULL, method = c("simple", "torus"), replicates = 100L)
 }
 \arguments{
 \item{x}{either an object of class \code{"tTdiss"} (output of \code{\link[=path_diss]{path_diss()}}), a
-distance matrix (object \code{"dist"}), or a \code{data.frame} containing coordinates from a dimension-reducing algorithm.}
+distance matrix (object \code{"dist"}), or a \code{data.frame} containing coordinates
+from a dimension-reducing algorithm.}
 
 \item{m}{integer. Number of rows to sample from \code{x}. If \code{NULL} (the
 default), \code{ceiling(n / 10)} is used, where \code{n} is the number of paths. This
@@ -33,24 +34,29 @@ than a single draw, the p-value is conservative. The attributes \code{m},
 result.
 }
 \description{
-Calculate the Hopkins statistic of Hausdorff or Fréchet distance matrices
+Calculate the Hopkins statistic of distance matrices
 to check clusterability of thermochronologic cooling paths.
 Calculated values 0-0.3 indicate regularly-spaced data. Values around 0.5
 indicate random data. Values 0.7-1 indicate clustered data.
 }
 \details{
 Calculates the Hopkins statistic on the transformed
-Hausdorff or Fréchet distance matrix using metric multidimensional scaling by default.
+distance matrix using metric multidimensional scaling by default.
 }
 \examples{
 data(tT_paths)
 tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 
 # calculate the dissimilarities of the paths:
-tT_diss <- path_diss(tT_paths_subset, densify = 1)
+tT_diss <- path_diss(tT_paths_subset, "Hausdorff")
 
 set.seed(20250411)
 cluster_tendency(tT_diss)
+
+path_diss(tT_paths_subset, "Frechet") |> cluster_tendency()
+path_diss(tT_paths_subset, "L1") |> cluster_tendency()
+path_diss(tT_paths_subset, "L2") |> cluster_tendency()
+path_diss(tT_paths_subset, "Linf") |> cluster_tendency()
 
 # Alternative dimension reducing algorithms can be used:
 \dontshow{if (require("MASS")) withAutoprint(\{ # examplesIf}

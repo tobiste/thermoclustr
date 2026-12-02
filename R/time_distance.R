@@ -1,23 +1,38 @@
 #' Resolve the axis scaling used for path distances
 #'
-#' @param scale `"none"` (default; raw time in Ma and temperature in degrees C),
-#' `"range"` (each axis is divided by its range in `x`), `"uncertainty"` (time
-#' and temperature are expressed in units of their uncertainty, see
-#' [path_diss()]), or a numeric vector of length 2 giving the divisors for time
-#' and temperature, e.g. the ranges of the constraint boxes (`c(400, 250)`).
+#' @param scale `"auto"` (default), `"none"` (raw time in Ma and temperature in
+#' degrees C), `"range"` (each axis is divided by its range in `x`),
+#' `"uncertainty"` (time and temperature are expressed in units of their
+#' uncertainty, see [path_diss()]), or a numeric vector of length 2 giving the
+#' divisors for time and temperature, e.g. the ranges of the constraint boxes
+#' (`c(400, 250)`). `"auto"` divides time by its range in `x`; temperature is
+#' divided by its range only for the shape distances `"Hausdorff"` and
+#' `"Frechet"`. The time-based distances (`"L1"`, `"L2"`, `"Time"`) use only the
+#' temperature divisor, which is 1 under `"auto"`.
 #' @param x data.frame with `time` and `temperature` columns.
+#' @param dist the (matched) distance name, used by `"auto"`.
 #' @param sigma_time,sigma_temp,sigma_step only used if `scale = "uncertainty"`.
 #' @returns numeric vector of length 2 (names `time` and `temperature`). For
 #' `scale = "uncertainty"`, `temperature` is `sigma_temp`, `time` is 1 (the time
 #' axis is transformed non-linearly), and the attribute `"uncertainty"` holds
 #' the parameters of the transformation.
 #' @noRd
-resolve_scale <- function(scale = "none", x, sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25) {
+resolve_scale <- function(scale = "auto", x, dist = "L1", sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25) {
   if (is.numeric(scale)) {
     stopifnot(length(scale) == 2L, all(is.finite(scale)), all(scale > 0))
     return(stats::setNames(as.numeric(scale), c("time", "temperature")))
   }
-  scale <- match.arg(scale, c("none", "range", "uncertainty"))
+  scale <- match.arg(scale, c("auto", "none", "range", "uncertainty"))
+  range_of <- function(v) {
+    r <- diff(range(v, na.rm = TRUE))
+    if (!is.finite(r) || r <= 0) stop("Cannot scale by range: time or temperature is constant.", call. = FALSE)
+    r
+  }
+  if (scale == "auto") {
+    shape <- dist %in% c("Hausdorff", "Frechet")
+    return(c(time = range_of(x$time),
+             temperature = if (shape) range_of(x$temperature) else 1))
+  }
   if (scale == "none") {
     return(c(time = 1, temperature = 1))
   }
@@ -33,32 +48,27 @@ resolve_scale <- function(scale = "none", x, sigma_time = c(rel = 0.10, abs = 1)
     attr(s, "uncertainty") <- list(rel = unname(sigma_time[1]), abs = unname(sigma_time[2]), step = sigma_step)
     return(s)
   }
-  r <- c(
-    time = diff(range(x$time, na.rm = TRUE)),
-    temperature = diff(range(x$temperature, na.rm = TRUE))
-  )
-  if (any(r <= 0)) stop("Cannot scale by range: time or temperature is constant.", call. = FALSE)
-  r
+  # "range": both axes
+  c(time = range_of(x$time), temperature = range_of(x$temperature))
 }
 
-#' Time-parameterized path dissimilarity
+#' Paths on a common time grid
 #'
 #' t-T paths are functions of time, so two paths can be compared at the *same*
-#' time: the dissimilarity is the largest temperature difference at any time,
-#' \eqn{\max_t |T_A(t) - T_B(t)|}. Because HeFTy paths are piecewise linear, the
-#' difference of two paths is itself piecewise linear and its maximum is reached
-#' at a vertex of either path. Evaluating all paths on the union of all vertex
-#' times therefore gives the exact value, independent of how many (collinear)
-#' vertices describe a path, and independent of the time unit.
+#' time. Because HeFTy paths are piecewise linear, the difference of two paths
+#' is itself piecewise linear between the vertex times of either path.
+#' Evaluating all paths on the union of all vertex times therefore describes
+#' the difference exactly, independent of how many (collinear) vertices
+#' describe a path, and independent of the time unit.
 #'
 #' @param x data.frame with `segment`, `time` and `temperature`.
 #' @param ids character. Segment ids in the order of the output matrix.
-#' @param scale_T numeric. Divisor for temperature (default 1).
 #' @param max_cells integer. Safety limit for the number of paths times grid
 #' times (memory).
-#' @returns a `dist` object.
+#' @returns a list with the matrix `M` (one path per row, temperature at the
+#' grid times) and the grid times `grid`.
 #' @noRd
-path_dist_time <- function(x, ids, scale_T = 1, max_cells = 5e7) {
+path_time_grid <- function(x, ids, max_cells = 5e7) {
   seg <- as.character(x$segment)
   L <- split(x[, c("time", "temperature")], seg)[ids]
   if (anyNA(names(L))) stop("Segment ids do not match the path data.", call. = FALSE)
@@ -78,13 +88,13 @@ path_dist_time <- function(x, ids, scale_T = 1, max_cells = 5e7) {
     )
   }
   if (any(vapply(L, function(d) anyDuplicated(d$time) > 0, logical(1)))) {
-    stop("Paths with repeated time values (vertical segments) are not supported by dist = \"Time\".", call. = FALSE)
+    stop("Paths with repeated time values (vertical segments) are not supported by dist = \"Time\", \"L1\" or \"L2\".", call. = FALSE)
   }
   
   grid <- sort(unique(c(lo, hi, unlist(lapply(L, function(d) d$time[d$time > lo & d$time < hi])))))
   if (length(L) * length(grid) > max_cells) {
     stop(
-      "Too many paths x vertex times (", length(L), " x ", length(grid), ") for dist = \"Time\". ",
+      "Too many paths x vertex times (", length(L), " x ", length(grid), ") for a time-parameterized distance. ",
       "Reduce the number of paths or crop them to a smaller time window.",
       call. = FALSE
     )
@@ -94,7 +104,42 @@ path_dist_time <- function(x, ids, scale_T = 1, max_cells = 5e7) {
     o <- order(d$time) # approx(ties = "ordered") requires ascending time
     stats::approx(d$time[o], d$temperature[o], xout = grid, ties = "ordered")$y
   }, numeric(length(grid))))
-  stats::dist(M / scale_T, method = "maximum")
+  list(M = M, grid = grid)
+}
+
+#' Time-parameterized path dissimilarities
+#'
+#' The paths are compared at the same time. `"Time"` (uniform or L-infinity
+#' distance): the largest temperature difference, \eqn{\max_t |T_A(t) - T_B(t)|}.
+#' `"L1"`: the average absolute temperature difference,
+#' \eqn{\frac{1}{t_1-t_0}\int |T_A(t) - T_B(t)|\,dt}. `"L2"`: the root-mean-square
+#' temperature difference, \eqn{\left(\frac{1}{t_1-t_0}\int (T_A(t) - T_B(t))^2\,dt\right)^{1/2}}.
+#' The factor \eqn{1/(t_1-t_0)} is omitted if `normalize = FALSE`. All three are
+#' exact for piecewise-linear paths.
+#'
+#' @param x data.frame with `segment`, `time` and `temperature`.
+#' @param ids character. Segment ids in the order of the output matrix.
+#' @param scale_T numeric. Divisor for temperature (default 1).
+#' @param which `"Time"`, `"L1"` or `"L2"`.
+#' @param normalize logical. For `"L1"` and `"L2"`, divide the integral by
+#' the length of the common time interval (L2: before the square root), so that
+#' the result is a mean absolute (RMS) temperature difference in degrees C
+#' instead of Ma x degrees C (L2: degrees C x Ma^(1/2)).
+#' @inheritParams path_time_grid
+#' @returns a `dist` object.
+#' @noRd
+path_dist_time <- function(x, ids, scale_T = 1, which = c("Time", "L1", "L2"), normalize = TRUE, max_cells = 5e7) {
+  which <- match.arg(which)
+  g <- path_time_grid(x, ids, max_cells)
+  M <- g$M / scale_T
+  if (which == "Time") return(stats::dist(M, method = "maximum"))
+  d <- pairwise_area_cpp(M, g$grid, p = if (which == "L1") 1L else 2L, normalize = normalize)
+  attr(d, "Size") <- nrow(M)
+  attr(d, "Labels") <- NULL
+  attr(d, "Diag") <- FALSE
+  attr(d, "Upper") <- FALSE
+  class(d) <- "dist"
+  d
 }
 
 #' Subdivide a path to a maximum spacing
@@ -119,7 +164,7 @@ subdivide_xy <- function(m, max_spacing) {
         m[n, 1:2])
 }
 
-#' Scale (and densify) the geometry of path lines
+#' Subdivide and scale the geometry of path lines
 #'
 #' Paths are first subdivided to `max_spacing` (in original units, Ma and
 #' degrees C), then scaled. Affine scaling (per axis) for numeric divisors. For
