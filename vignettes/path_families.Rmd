@@ -149,13 +149,13 @@ ggplot(paths_filtered$paths, aes(time, temperature, group = segment, color = Com
 
 # Clustering
 
-First, we calculate the dissimilarities between the paths using the **Hausdorff distance**:
+First, we calculate the dissimilarities between the paths using the **L<sup>1<\sup> distance**:
 
 ```{r dissimilarity}
-tT_diss <- path_diss(paths_filtered, dist = "Hausdorff")
+tT_diss <- path_diss(paths_filtered, dist = "L1")
 ```
 
-> An alternative measure for the dissimilarities is the Fr&#233;chet distance using `dist = 'Frechet'`.
+> Alternative measure for the dissimilarities are the L<sup>2<\sup>, L<sup>&infin;<\sup> , Hausdorff, and Fr&#233;chet distances.
 
 
 ## Is the data clustered?
@@ -295,7 +295,7 @@ path_families |>
 
 ## Multidimensional Scaling
 
-Another way to look at the path-dissimilarities is by transforming the Hausdorff distance matrix by multidimensional scaling (MDS).
+Another way to look at the path-dissimilarities is by transforming the L1 distance matrix by multidimensional scaling (MDS).
 MDS reduces the dimensions of the original dataset, so that the paths will be plotted as points. Thereby, the
 plot "maps" the dissimilarities in a way so that similar paths plot as close points, and different paths will be far apart. 
 

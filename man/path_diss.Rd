@@ -7,7 +7,7 @@
 \usage{
 path_diss(
   x,
-  dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"),
+  dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
   densify = 0,
   simplify = 0,
   scale = "auto",
@@ -21,7 +21,7 @@ path_diss(
 
 path_diss_parallel(
   x,
-  dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"),
+  dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
   densify = 0,
   simplify = 0,
   scale = "auto",

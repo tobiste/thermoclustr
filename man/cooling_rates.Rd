@@ -11,21 +11,20 @@ cooling_rates(x)
 a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{segment} columns of the modeled paths.}
 }
 \value{
-data.frame  with the same number of rows and the same row order
-as \code{x}, containing the original \code{path}, \code{time} and \code{temperature} columns
-plus:
+data.frame with the same number of rows and the same row order
+as \code{x}, containing the original \code{segment}, \code{time} and \code{temperature}
+columns plus:
 \describe{
 \item{t_old}{Age (Ma) of the previous, older vertex on the same path.
 \code{NA} for the first vertex of each path.}
 \item{T_old}{Temperature (°C) at the previous, older vertex.
 \code{NA} for the first vertex of each path.}
 \item{dt_Myr}{Segment duration in Myr, \code{t_old - time}.}
-\item{dT_degC}{Temperature change across the segment in  °C,
+\item{dT_degC}{Temperature change across the segment in °C,
 \code{T_old - temperature}. Positive when cooling.}
-\item{rate}{Cooling rate in °C/Myr,
-\code{dT_degC / dt_Myr}. Positive values indicate cooling and negative
-values indicate heating. \code{NA} when the duration is zero or the
-segment is undefined.}
+\item{rate}{Cooling rate in °C/Myr, \code{dT_degC / dt_Myr}. Positive values
+indicate cooling and negative values indicate heating. \code{NA} when the
+duration is zero (duplicate ages) or the segment is undefined.}
 }
 }
 \description{

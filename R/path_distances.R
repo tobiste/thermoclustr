@@ -204,7 +204,7 @@
 NULL
 
 #' @rdname path_diss
-path_diss <- function(x, dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "auto",
+path_diss <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "auto",
                       sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, normalize = TRUE, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
@@ -232,7 +232,7 @@ path_diss <- function(x, dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "T
 
 #' @rdname path_diss
 #' @export
-path_diss_parallel <- function(x, dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "auto",
+path_diss_parallel <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "auto",
                                sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, normalize = TRUE, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))

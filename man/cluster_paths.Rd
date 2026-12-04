@@ -7,7 +7,7 @@
 cluster_paths(
   x,
   k,
-  dist = c("Linf", "L1", "L2", "Hausdorff", "Frechet", "Time"),
+  dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
   method = c("hclust", "kmeans", "pam", "dbscan", "hdbscan", "specc", "diana", "agnes",
     "clara", "fanny"),
   naming = c("asis", "GOF", "size"),
@@ -25,9 +25,10 @@ modeled paths.}
 \item{k}{an integer scalar or vector with the desired number of groups.
 Ignored when \code{dist} equal to \code{dbscan} or \code{hdbscan} (\strong{see Note}).}
 
-\item{dist}{character. Algorithm to calculate a dissimilarity matrix
-(distance) for lines; either \code{"L1"} (the default), \code{"L2"}. \code{"Linf"},  \code{"Hausdorff"} or\code{"Frechet"}
-(see \code{\link[=path_diss]{path_diss()}}). Only used if \code{x} is not already a \code{"tTdiss"} object.}
+\item{dist}{character. Distance between two paths: \code{"L1"} (the default),
+\code{"L2"}, \code{"Linf"} (alias \code{"Time"}), \code{"Hausdorff"} or \code{"Frechet"}. See Details.
+\code{"L1"}, \code{"L2"} and \code{"Linf"} require that all paths share a common time
+interval (see \code{\link[=crop_paths]{crop_paths()}}).}
 
 \item{method}{character. Clustering method to be applied. Currently implemented are
 \describe{

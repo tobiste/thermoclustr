@@ -53,12 +53,15 @@ importFrom(cluster,
   silhouette
 )
 importFrom(data.table,
+  ":=",
+  .I,
   as.data.table,
   fifelse,
   fread,
   rbindlist,
   setcolorder,
-  setorder
+  setorder,
+  shift
 )
 importFrom(dbscan,
   dbscan,
