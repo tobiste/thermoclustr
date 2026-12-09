@@ -33,7 +33,15 @@ same object class as input containing only rate-filtered paths. If \code{add_rat
 the cooling rates are appended.
 }
 \description{
-Remove unrealistic time-temperature paths from HeFTy output
+Remove implausible time-temperature paths from HeFTy output
+}
+\details{
+The rate threshold \code{max_rate} depends on the tectonic setting and has to be
+critically assessed by the user.
+For example, in an exhumation setting, a rule-of-thumb cooling rate is the
+exhumation rate \eqn{\times} geothermal gradient:
+Thus for 10 mm/yr (=10 km/Myr) exhumation and a geothermal gradient of 25 °C/km,
+the cooling rate is approximately 250 °C/Myr.
 }
 \examples{
 data(tT_paths)

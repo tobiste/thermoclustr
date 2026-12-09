@@ -64,7 +64,7 @@ cooling_rates <- function(x) {
 }
 #' Filter time-temperature paths based on cooling/heating rates
 #' 
-#' Remove unrealistic time-temperature paths from HeFTy output
+#' Remove implausible time-temperature paths from HeFTy output
 #' 
 #' @inheritParams cooling_rates
 #' @param max_rate numeric. Maximum cooling rate (&deg;C/Myr) allowed. 
@@ -78,6 +78,15 @@ cooling_rates <- function(x) {
 #' 
 #' @return same object class as input containing only rate-filtered paths. If `add_rates=TRUE`, 
 #' the cooling rates are appended.
+#' 
+#' @details 
+#' The rate threshold `max_rate` depends on the tectonic setting and has to be 
+#' critically assessed by the user. 
+#' For example, in an exhumation setting, a rule-of-thumb cooling rate is the 
+#' exhumation rate \eqn{\times} geothermal gradient:
+#' Thus for 10 mm/yr (=10 km/Myr) exhumation and a geothermal gradient of 25 &deg;C/km, 
+#' the cooling rate is approximately 250 &deg;C/Myr.
+#' 
 #' 
 #' @export
 #' 
