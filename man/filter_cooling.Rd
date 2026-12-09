@@ -16,7 +16,9 @@ filter_cooling(
 \item{x}{either an object of class \code{"HeFTy"} (output of \code{\link[=read_hefty]{read_hefty()}}) or
 a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{segment} columns of the modeled paths.}
 
-\item{max_rate}{numeric. Maximum cooling rate (°C/Myr) allowed. \code{50} by default}
+\item{max_rate}{numeric. Maximum cooling rate (°C/Myr) allowed.
+\strong{This number depends on the tectonic setting and has to be critically assessed by the user}.
+\code{50} by default.}
 
 \item{min_duration}{numeric. Threshold for minimum duration of \code{max_rate} in Myr. \code{0.5} by default.
 This allows shorter segments above the threshold. Thus, a fast but brief

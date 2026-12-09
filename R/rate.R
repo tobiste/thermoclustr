@@ -13,12 +13,12 @@
 #'   \describe{
 #'     \item{t_old}{Age (Ma) of the previous, older vertex on the same path.
 #'       `NA` for the first vertex of each path.}
-#'     \item{T_old}{Temperature (°C) at the previous, older vertex.
+#'     \item{T_old}{Temperature (&deg;C) at the previous, older vertex.
 #'       `NA` for the first vertex of each path.}
 #'     \item{dt_Myr}{Segment duration in Myr, `t_old - time`.}
-#'     \item{dT_degC}{Temperature change across the segment in °C,
+#'     \item{dT_degC}{Temperature change across the segment in &deg;C,
 #'       `T_old - temperature`. Positive when cooling.}
-#'     \item{rate}{Cooling rate in °C/Myr, `dT_degC / dt_Myr`. Positive values
+#'     \item{rate}{Cooling rate in &deg;C/Myr, `dT_degC / dt_Myr`. Positive values
 #'       indicate cooling and negative values indicate heating. `NA` when the
 #'       duration is zero (duplicate ages) or the segment is undefined.}
 #'   }
@@ -67,7 +67,9 @@ cooling_rates <- function(x) {
 #' Remove unrealistic time-temperature paths from HeFTy output
 #' 
 #' @inheritParams cooling_rates
-#' @param max_rate numeric. Maximum cooling rate (&deg;C/Myr) allowed. `50` by default
+#' @param max_rate numeric. Maximum cooling rate (&deg;C/Myr) allowed. 
+#' **This number depends on the tectonic setting and has to be critically assessed by the user**. 
+#' `50` by default. 
 #' @param min_duration numeric. Threshold for minimum duration of `max_rate` in Myr. `0.5` by default. 
 #' This allows shorter segments above the threshold. Thus, a fast but brief 
 #' excursions in the cooling rate is allowed as this can be due to a modelling artifact.
