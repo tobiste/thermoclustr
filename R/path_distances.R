@@ -2,7 +2,7 @@
 #'
 #' Calculates the dissimilarity matrix and Hopkins statistic for
 #' thermochronology cooling paths using the *Hausdorff* or *Fréchet*
-#' distance (path shape), or the time-parameterised *L1*, *L2* and *uniform*
+#' distance (path shape), or the time-parameterised *L1*, *L2* and *Chebyshev*
 #' (L∞) distances (thermal state).
 #'
 #' @param x either an object of class `"HeFTy"` (output of [read_hefty()]) or
@@ -57,6 +57,7 @@
 #' (`L2`) temperature difference in °C. `FALSE` omits this factor: `L1` is
 #' then in Ma x °C and `L2` in °C x Ma<sup>1/2</sup>. Rescaling
 #' all distances by a constant does not change the clusters.
+#' @param q integer. Number of metric MDS dimensions (default `2`). 
 #' @param ... (optional) arguments passed to [cluster_tendency()].
 #'
 #' @note Time must be given in Ma and temperature in °C. With the default
@@ -97,18 +98,18 @@
 #'   \eqn{[0,1]} onto itself. \eqn{\tau} is the progress of the joint traversal,
 #'   not time. It is computed exactly for piecewise-linear paths (Alt and
 #'   Godau, 1995).}
-#'   \item{`"Linf"` (alias `"Time"`)}{The uniform (\eqn{L_\infty}{L-infinity},
-#'   Chebyshev) distance: the largest temperature difference at the same time,
+#'   \item{`"Linf"` (alias `"Time"`)}{The Chebyshev (\eqn{L_\infty}{L-infinity},
+#'   maximum T) distance: the largest temperature difference at the same time,
 #'   \deqn{d_\infty(A,B) = \max_{t\in[t_0,t_1]}|T_A(t) - T_B(t)|}{d_inf(A,B) = max_t |T_A(t) - T_B(t)|}
 #'   on the common time interval \eqn{[t_0,t_1]}. It is the Fréchet distance
-#'   with the identity as fixed parametrisation, is exact for piecewise-linear
+#'   with the identity as fixed parameterisation, is exact for piecewise-linear
 #'   paths, and is independent of the time unit.}
 #'   \item{`"L1"`}{The \eqn{L_1}{L1} distance: the average absolute temperature
 #'   difference between two paths at the same time,
 #'   \deqn{d_1(A,B) = \frac{1}{t_1 - t_0}\int_{t_0}^{t_1}|T_A(t) - T_B(t)|\,dt}{d_1(A,B) = 1/(t_1 - t_0) * integral_{t_0}^{t_1} |T_A(t) - T_B(t)| dt}
 #'   on the common time interval \eqn{[t_0,t_1]}. Every part of the paths
 #'   contributes, so a single vertex or a short excursion has little influence.
-#'   The integral is exact for piecewise-linear paths: between neighbouring
+#'   The integral is exact for piecewise-linear paths: between neighburing
 #'   vertex times the difference \eqn{T_A - T_B} is linear, and where it changes
 #'   sign both triangles on either side of the crossing are added.}
 #'   \item{`"L2"`}{The \eqn{L_2}{L2} distance: the root-mean-square temperature
@@ -205,7 +206,7 @@ NULL
 
 #' @rdname path_diss
 path_diss <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "auto",
-                      sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, normalize = TRUE, ...) {
+                      sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, normalize = TRUE, q = 2, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
@@ -219,10 +220,10 @@ path_diss <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "T
   dmat <- x_dist$dmat
   
   # Hopkins statistics
-  h <- cluster_tendency(dmat, ...)
+  h <- cluster_tendency(dmat, q = q, ...)
   
   # MDS
-  paths_mds <- stats::cmdscale(dmat)
+  paths_mds <- stats::cmdscale(dmat, k = q)
   rownames(paths_mds) <- paths$segment
   
   res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist_name, mds = paths_mds, scale = scale)
@@ -233,7 +234,7 @@ path_diss <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "T
 #' @rdname path_diss
 #' @export
 path_diss_parallel <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"), densify = 0, simplify = 0, scale = "auto",
-                               sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, normalize = TRUE, ...) {
+                               sigma_time = c(rel = 0.10, abs = 1), sigma_temp = 10, sigma_step = 0.25, max_spacing = 1, normalize = TRUE, q = 2, ...) {
   if (inherits(x, "HeFTy")) x <- x$paths
   stopifnot(inherits(x, "data.frame") & c("time", "temperature", "segment") %in% colnames(x))
   dist <- match.arg(dist)
@@ -247,10 +248,10 @@ path_diss_parallel <- function(x, dist = c("L1", "L2", "Linf", "Hausdorff", "Fre
   dmat <- x_dist$dmat
   
   # Hopkins statistics
-  h <- cluster_tendency(dmat, ...)
+  h <- cluster_tendency(dmat, q = q, ...)
   
   # MDS
-  paths_mds <- stats::cmdscale(dmat)
+  paths_mds <- stats::cmdscale(dmat, k = q)
   rownames(paths_mds) <- paths$segment
   
   res <- list(paths = paths, diss = dmat, hopkins = h, dist = dist_name, mds = paths_mds, scale = scale)

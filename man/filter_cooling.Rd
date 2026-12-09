@@ -4,7 +4,13 @@
 \alias{filter_cooling}
 \title{Filter time-temperature paths based on cooling/heating rates}
 \usage{
-filter_cooling(x, max_rate = 50, use_abs = TRUE, add_rates = TRUE)
+filter_cooling(
+  x,
+  max_rate = 50,
+  min_duration = 0.5,
+  use_abs = TRUE,
+  add_rates = TRUE
+)
 }
 \arguments{
 \item{x}{either an object of class \code{"HeFTy"} (output of \code{\link[=read_hefty]{read_hefty()}}) or
@@ -12,19 +18,24 @@ a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{se
 
 \item{max_rate}{numeric. Maximum cooling rate (°C/Myr) allowed. \code{50} by default}
 
+\item{min_duration}{numeric. Threshold for minimum duration of \code{max_rate} in Myr. \code{0.5} by default.
+This allows shorter segments above the threshold. Thus, a fast but brief
+excursions in the cooling rate is allowed as this can be due to a modelling artifact.}
+
 \item{use_abs}{logical. Whether to use the absolute cooling/heating rate. \code{TRUE} by default}
 
 \item{add_rates}{logical. Whether the rates should be appended to the output. \code{TRUE} by default}
 }
 \value{
-same object class as input containing only rate-filtered paths. If \code{add_rates=TRUE}, the cooling rates are appended.
+same object class as input containing only rate-filtered paths. If \code{add_rates=TRUE},
+the cooling rates are appended.
 }
 \description{
 Remove unrealistic time-temperature paths from HeFTy output
 }
 \examples{
 data(tT_paths)
-res <- filter_cooling(tT_paths)
+res <- filter_cooling(tT_paths, max_rate = 50, min_duration = 0.25)
 head(res$paths)
 
 # Fraction of 'realistic' paths:

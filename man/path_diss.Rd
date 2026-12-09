@@ -16,6 +16,7 @@ path_diss(
   sigma_step = 0.25,
   max_spacing = 1,
   normalize = TRUE,
+  q = 2,
   ...
 )
 
@@ -30,6 +31,7 @@ path_diss_parallel(
   sigma_step = 0.25,
   max_spacing = 1,
   normalize = TRUE,
+  q = 2,
   ...
 )
 }
@@ -96,6 +98,8 @@ in the manuscript, so the result is the mean absolute (\code{L1}) or root-mean-s
 then in Ma x °C and \code{L2} in °C x Ma\if{html}{\out{<sup>}}1/2\if{html}{\out{</sup>}}. Rescaling
 all distances by a constant does not change the clusters.}
 
+\item{q}{integer. Number of metric MDS dimensions (default \code{2}).}
+
 \item{...}{(optional) arguments passed to \code{\link[=cluster_tendency]{cluster_tendency()}}.}
 }
 \value{
@@ -112,7 +116,7 @@ all distances by a constant does not change the clusters.}
 \description{
 Calculates the dissimilarity matrix and Hopkins statistic for
 thermochronology cooling paths using the \emph{Hausdorff} or \emph{Fréchet}
-distance (path shape), or the time-parameterised \emph{L1}, \emph{L2} and \emph{uniform}
+distance (path shape), or the time-parameterised \emph{L1}, \emph{L2} and \emph{Chebyshev}
 (L∞) distances (thermal state).
 }
 \details{
@@ -136,18 +140,18 @@ where \eqn{\alpha} and \eqn{\beta} are continuous, non-decreasing maps of
 \eqn{[0,1]} onto itself. \eqn{\tau} is the progress of the joint traversal,
 not time. It is computed exactly for piecewise-linear paths (Alt and
 Godau, 1995).}
-\item{\code{"Linf"} (alias \code{"Time"})}{The uniform (\eqn{L_\infty}{L-infinity},
-Chebyshev) distance: the largest temperature difference at the same time,
+\item{\code{"Linf"} (alias \code{"Time"})}{The Chebyshev (\eqn{L_\infty}{L-infinity},
+maximum T) distance: the largest temperature difference at the same time,
 \deqn{d_\infty(A,B) = \max_{t\in[t_0,t_1]}|T_A(t) - T_B(t)|}{d_inf(A,B) = max_t |T_A(t) - T_B(t)|}
 on the common time interval \eqn{[t_0,t_1]}. It is the Fréchet distance
-with the identity as fixed parametrisation, is exact for piecewise-linear
+with the identity as fixed parameterisation, is exact for piecewise-linear
 paths, and is independent of the time unit.}
 \item{\code{"L1"}}{The \eqn{L_1}{L1} distance: the average absolute temperature
 difference between two paths at the same time,
 \deqn{d_1(A,B) = \frac{1}{t_1 - t_0}\int_{t_0}^{t_1}|T_A(t) - T_B(t)|\,dt}{d_1(A,B) = 1/(t_1 - t_0) * integral_{t_0}^{t_1} |T_A(t) - T_B(t)| dt}
 on the common time interval \eqn{[t_0,t_1]}. Every part of the paths
 contributes, so a single vertex or a short excursion has little influence.
-The integral is exact for piecewise-linear paths: between neighbouring
+The integral is exact for piecewise-linear paths: between neighburing
 vertex times the difference \eqn{T_A - T_B} is linear, and where it changes
 sign both triangles on either side of the crossing are added.}
 \item{\code{"L2"}}{The \eqn{L_2}{L2} distance: the root-mean-square temperature

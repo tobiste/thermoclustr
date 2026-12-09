@@ -4,7 +4,13 @@
 \alias{cluster_tendency}
 \title{Cluster tendency of thermochronology cooling paths}
 \usage{
-cluster_tendency(x, m = NULL, method = c("simple", "torus"), replicates = 100L)
+cluster_tendency(
+  x,
+  m = NULL,
+  method = c("simple", "torus"),
+  replicates = 1000L,
+  q = 2L
+)
 }
 \arguments{
 \item{x}{either an object of class \code{"tTdiss"} (output of \code{\link[=path_diss]{path_diss()}}), a
@@ -21,16 +27,20 @@ than \code{n}.}
 
 \item{replicates}{integer. The Hopkins statistic depends on the random
 sample of \code{m} rows and on the random uniform points. The reported statistic is
-the mean of \code{replicates} independent draws (default 100). Use \code{\link[=set.seed]{set.seed()}}
+the mean of \code{replicates} independent draws (default 1000). Use \code{\link[=set.seed]{set.seed()}}
 for reproducible results.}
+
+\item{q}{integer. Number of metric MDS dimensions (default 2). The Hopkins
+statistic is computed in this space and depends on \code{q}. Ignored if \code{x} is already a
+matrix or data frame of coordinates.}
 }
 \value{
 numeric. The value of Hopkins statistic in the range of 0 and 1 and
 its p-value (under the null hypothesis of spatial randomness). The p-value is
-obtained from the Beta(m, m) distribution of a \emph{single} draw; since the
-reported statistic is a mean over \code{replicates} draws, which has less spread
-than a single draw, the p-value is conservative. The attributes \code{m},
-\code{replicates} and \code{sd} (standard deviation across draws) are attached to the
+obtained from the Beta(m, m) distribution of a \emph{single} draw. Because the
+reported statistic is a mean over replicates draws, which varies less than a
+single draw, the p-value from the single-draw null is conservative.
+The attributes \code{m}, \code{replicates} and \code{sd} (standard deviation across draws) are attached to the
 result.
 }
 \description{
@@ -41,7 +51,10 @@ indicate random data. Values 0.7-1 indicate clustered data.
 }
 \details{
 Calculates the Hopkins statistic on the transformed
-distance matrix using metric multidimensional scaling by default.
+distance matrix.
+A distance matrix is first embedded by metric MDS (\code{\link[stats:cmdscale]{stats::cmdscale()}}, \code{q}
+dimensions). Random points are drawn uniformly in the bounding box of the
+configuration, as in \code{\link[hopkins:hopkins]{hopkins::hopkins()}}.
 }
 \examples{
 data(tT_paths)
@@ -60,15 +73,13 @@ path_diss(tT_paths_subset, "Linf") |> cluster_tendency()
 
 # Alternative dimension reducing algorithms can be used:
 \dontshow{if (require("MASS")) withAutoprint(\{ # examplesIf}
-# Kriskal's non-metric MDS
-library(MASS)
-tT_nmds <- isoMDS(tT_diss$diss)$points
+## Kruskal's non-metric MDS
+tT_nmds <- MASS::isoMDS(tT_diss$diss)$points
 cluster_tendency(tT_nmds)
 \dontshow{\}) # examplesIf}
 \dontshow{if (require("uwot")) withAutoprint(\{ # examplesIf}
-# Uniform Manifold Approximation and Projection (UMAP)  
-library(uwot)
-tT_umap <- umap2(tT_diss$diss)
+## Uniform Manifold Approximation and Projection (UMAP)  
+tT_umap <- uwot::umap2(tT_diss$diss)
 cluster_tendency(tT_umap)
 \dontshow{\}) # examplesIf}
 }

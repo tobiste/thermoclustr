@@ -15,25 +15,29 @@
 #' than `n`.
 #' @param replicates integer. The Hopkins statistic depends on the random
 #' sample of `m` rows and on the random uniform points. The reported statistic is
-#' the mean of `replicates` independent draws (default 100). Use [set.seed()]
+#' the mean of `replicates` independent draws (default 1000). Use [set.seed()]
 #' for reproducible results.
 #' @param method character. Either `"simple"` (default) or `"torus"`.
+#' @param q integer. Number of metric MDS dimensions (default 2). The Hopkins 
+#' statistic is computed in this space and depends on `q`. Ignored if `x` is already a 
+#' matrix or data frame of coordinates.
 #'
 #' @returns numeric. The value of Hopkins statistic in the range of 0 and 1 and
 #' its p-value (under the null hypothesis of spatial randomness). The p-value is
-#' obtained from the Beta(m, m) distribution of a *single* draw; since the
-#' reported statistic is a mean over `replicates` draws, which has less spread
-#' than a single draw, the p-value is conservative. The attributes `m`,
-#' `replicates` and `sd` (standard deviation across draws) are attached to the
+#' obtained from the Beta(m, m) distribution of a *single* draw. Because the 
+#' reported statistic is a mean over replicates draws, which varies less than a 
+#' single draw, the p-value from the single-draw null is conservative. 
+#' The attributes `m`, `replicates` and `sd` (standard deviation across draws) are attached to the
 #' result.
 #'
 #' @importFrom hopkins hopkins hopkins.pval
 #' @importFrom stats cmdscale
 #'
 #' @details Calculates the Hopkins statistic on the transformed
-#' distance matrix using metric multidimensional scaling by default.
-#' 
-#'
+#' distance matrix. 
+#' A distance matrix is first embedded by metric MDS ([stats::cmdscale()], `q` 
+#' dimensions). Random points are drawn uniformly in the bounding box of the 
+#' configuration, as in [hopkins::hopkins()].
 #'
 #' @export
 #'
@@ -54,21 +58,19 @@
 #' 
 #' # Alternative dimension reducing algorithms can be used:
 #' @examplesIf require("MASS")
-#' # Kriskal's non-metric MDS
-#' library(MASS)
-#' tT_nmds <- isoMDS(tT_diss$diss)$points
+#' ## Kruskal's non-metric MDS
+#' tT_nmds <- MASS::isoMDS(tT_diss$diss)$points
 #' cluster_tendency(tT_nmds)
 #'
 #' @examplesIf require("uwot")
-#' # Uniform Manifold Approximation and Projection (UMAP)  
-#' library(uwot)
-#' tT_umap <- umap2(tT_diss$diss)
+#' ## Uniform Manifold Approximation and Projection (UMAP)  
+#' tT_umap <- uwot::umap2(tT_diss$diss)
 #' cluster_tendency(tT_umap)
-cluster_tendency <- function(x, m = NULL, method = c("simple", "torus"), replicates = 100L) {
+cluster_tendency <- function(x, m = NULL, method = c("simple", "torus"), replicates = 1000L, q = 2L) {
   if (inherits(x, "tTdiss")) x <- x$diss
   
   if(inherits(x, 'dist')) {
-    mds <- stats::cmdscale(x)
+    mds <- stats::cmdscale(x, k = q)
   } else {
     mds <- x
   }
