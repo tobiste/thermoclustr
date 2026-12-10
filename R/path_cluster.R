@@ -12,9 +12,9 @@
 #' @inheritParams path_diss
 #' @param method character. Clustering method to be applied. Currently implemented are
 #' \describe{
-#'  \item{`"hclust"`}{Hierarchical Clustering using [stats::hclust()], the default)}
+#'  \item{`"pam"`}{Partitioning Around Medoids using [cluster::pam()], the default}
+#'  \item{`"hclust"`}{Hierarchical Clustering using [stats::hclust()]}
 #'  \item{`"kmeans"`}{K-Means Clustering using [stats::kmeans()])}
-#'  \item{`"pam"`}{Partitioning Around Medoids using [cluster::pam()]}
 #'  \item{`"dbscan"`}{Density-based Spatial Clustering of Applications with
 #'  Noise (DBSCAN) using [dbscan::dbscan()] (**see Note**)}
 #'  \item{`"hdbscan"`}{Hierarchical DBSCAN using [dbscan::hdbscan()]
@@ -79,7 +79,7 @@
 cluster_paths <- function(
     x, k,
     dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
-    method = c("hclust", "kmeans", "pam", "dbscan", "hdbscan", "specc", "diana", "agnes", "clara", "fanny"),
+    method = c("pam", "hclust", "kmeans", "dbscan", "hdbscan", "specc", "diana", "agnes", "clara", "fanny"),
     naming = c("asis", "GOF", "size"),
     warn = TRUE,
     threshold = 0.01,

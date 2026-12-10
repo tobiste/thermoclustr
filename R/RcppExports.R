@@ -25,3 +25,7 @@ pairwise_hausdorff_early_cpp <- function(mats) {
     .Call(`_thermoclustr_pairwise_hausdorff_early_cpp`, mats)
 }
 
+pairwise_dist_ragged_cpp <- function(tt, TT, off, lo, hi, mode = 1L, normalize = TRUE, threads = 0L) {
+    .Call(`_thermoclustr_pairwise_dist_ragged_cpp`, tt, TT, off, lo, hi, mode, normalize, threads)
+}
+

@@ -8,7 +8,7 @@ cluster_paths(
   x,
   k,
   dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
-  method = c("hclust", "kmeans", "pam", "dbscan", "hdbscan", "specc", "diana", "agnes",
+  method = c("pam", "hclust", "kmeans", "dbscan", "hdbscan", "specc", "diana", "agnes",
     "clara", "fanny"),
   naming = c("asis", "GOF", "size"),
   warn = TRUE,
@@ -32,9 +32,9 @@ interval (see \code{\link[=crop_paths]{crop_paths()}}).}
 
 \item{method}{character. Clustering method to be applied. Currently implemented are
 \describe{
-\item{\code{"hclust"}}{Hierarchical Clustering using \code{\link[stats:hclust]{stats::hclust()}}, the default)}
+\item{\code{"pam"}}{Partitioning Around Medoids using \code{\link[cluster:pam]{cluster::pam()}}, the default}
+\item{\code{"hclust"}}{Hierarchical Clustering using \code{\link[stats:hclust]{stats::hclust()}}}
 \item{\code{"kmeans"}}{K-Means Clustering using \code{\link[stats:kmeans]{stats::kmeans()}})}
-\item{\code{"pam"}}{Partitioning Around Medoids using \code{\link[cluster:pam]{cluster::pam()}}}
 \item{\code{"dbscan"}}{Density-based Spatial Clustering of Applications with
 Noise (DBSCAN) using \code{\link[dbscan:dbscan]{dbscan::dbscan()}} (\strong{see Note})}
 \item{\code{"hdbscan"}}{Hierarchical DBSCAN using \code{\link[dbscan:hdbscan]{dbscan::hdbscan()}}

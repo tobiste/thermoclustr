@@ -109,13 +109,12 @@ path_time_grid <- function(x, ids, max_cells = 5e7) {
 
 #' Time-parameterized path dissimilarities
 #'
-#' The paths are compared at the same time. `"Time"` (uniform or L-infinity
-#' distance): the largest temperature difference, \eqn{\max_t |T_A(t) - T_B(t)|}.
-#' `"L1"`: the average absolute temperature difference,
-#' \eqn{\frac{1}{t_1-t_0}\int |T_A(t) - T_B(t)|\,dt}. `"L2"`: the root-mean-square
-#' temperature difference, \eqn{\left(\frac{1}{t_1-t_0}\int (T_A(t) - T_B(t))^2\,dt\right)^{1/2}}.
-#' The factor \eqn{1/(t_1-t_0)} is omitted if `normalize = FALSE`. All three are
-#' exact for piecewise-linear paths.
+#' The paths are compared at the same time. `"Time"`: the largest temperature
+#' difference, \eqn{\max_t |T_A(t) - T_B(t)|} (uniform or L-infinity distance).
+#' `"L1"`: the area between the two paths,
+#' \eqn{\int |T_A(t) - T_B(t)| dt} (L1 distance). `"L2"`:
+#' \eqn{(\int (T_A(t) - T_B(t))^2 dt)^{1/2}}. All three are exact for
+#' piecewise-linear paths.
 #'
 #' @param x data.frame with `segment`, `time` and `temperature`.
 #' @param ids character. Segment ids in the order of the output matrix.
@@ -128,13 +127,41 @@ path_time_grid <- function(x, ids, max_cells = 5e7) {
 #' @inheritParams path_time_grid
 #' @returns a `dist` object.
 #' @noRd
-path_dist_time <- function(x, ids, scale_T = 1, which = c("Time", "L1", "L2"), normalize = TRUE, max_cells = 5e7) {
+path_dist_time <- function(x, ids, scale_T = 1, which = c("Time", "L1", "L2"), normalize = TRUE,
+                           max_cells = NULL, threads = 0L) {
   which <- match.arg(which)
-  g <- path_time_grid(x, ids, max_cells)
-  M <- g$M / scale_T
-  if (which == "Time") return(stats::dist(M, method = "maximum"))
-  d <- pairwise_area_cpp(M, g$grid, p = if (which == "L1") 1L else 2L, normalize = normalize)
-  attr(d, "Size") <- nrow(M)
+  seg <- as.character(x$segment)
+  L <- split(x[, c("time", "temperature")], seg)[ids]
+  if (anyNA(names(L))) stop("Segment ids do not match the path data.", call. = FALSE)
+  n <- length(L)
+  
+  t_start <- vapply(L, function(d) min(d$time), numeric(1))
+  t_end <- vapply(L, function(d) max(d$time), numeric(1))
+  lo <- max(t_start)
+  hi <- min(t_end)
+  if (!(lo < hi)) stop("The paths have no common time interval.", call. = FALSE)
+  tol <- 1e-9 * max(1, abs(hi - lo))
+  if (any(t_start > lo + tol) || any(t_end < hi - tol)) {
+    warning(
+      "Paths do not cover the same time range; distances are computed on the ",
+      "common interval [", signif(lo, 6), ", ", signif(hi, 6), "]. ",
+      "Use crop_paths() to define the interval explicitly.",
+      call. = FALSE
+    )
+  }
+  if (any(vapply(L, function(d) anyDuplicated(d$time) > 0, logical(1)))) {
+    stop("Paths with repeated time values (vertical segments) are not supported by dist = \"Time\", \"L1\" or \"L2\".", call. = FALSE)
+  }
+  
+  # concatenated, time-sorted vertices; each pair is evaluated on its own merged vertex times
+  L <- lapply(L, function(d) d[order(d$time), , drop = FALSE])
+  off <- c(0L, cumsum(vapply(L, nrow, integer(1))))
+  tt <- as.numeric(unlist(lapply(L, `[[`, "time"), use.names = FALSE))
+  TT <- as.numeric(unlist(lapply(L, `[[`, "temperature"), use.names = FALSE)) / scale_T
+  mode <- switch(which, Time = 0L, L1 = 1L, L2 = 2L)
+  
+  d <- pairwise_dist_ragged_cpp(tt, TT, off, lo, hi, mode, normalize, threads)
+  attr(d, "Size") <- n
   attr(d, "Labels") <- NULL
   attr(d, "Diag") <- FALSE
   attr(d, "Upper") <- FALSE

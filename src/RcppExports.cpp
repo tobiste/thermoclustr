@@ -83,6 +83,24 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// pairwise_dist_ragged_cpp
+NumericVector pairwise_dist_ragged_cpp(NumericVector tt, NumericVector TT, IntegerVector off, double lo, double hi, int mode, bool normalize, int threads);
+RcppExport SEXP _thermoclustr_pairwise_dist_ragged_cpp(SEXP ttSEXP, SEXP TTSEXP, SEXP offSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP modeSEXP, SEXP normalizeSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type tt(ttSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type TT(TTSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type off(offSEXP);
+    Rcpp::traits::input_parameter< double >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
+    Rcpp::traits::input_parameter< int >::type mode(modeSEXP);
+    Rcpp::traits::input_parameter< bool >::type normalize(normalizeSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(pairwise_dist_ragged_cpp(tt, TT, off, lo, hi, mode, normalize, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_thermoclustr_pairwise_area_cpp", (DL_FUNC) &_thermoclustr_pairwise_area_cpp, 4},
@@ -91,6 +109,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_thermoclustr_frechet_continuous_cpp", (DL_FUNC) &_thermoclustr_frechet_continuous_cpp, 3},
     {"_thermoclustr_pairwise_frechet_continuous_cpp", (DL_FUNC) &_thermoclustr_pairwise_frechet_continuous_cpp, 2},
     {"_thermoclustr_pairwise_hausdorff_early_cpp", (DL_FUNC) &_thermoclustr_pairwise_hausdorff_early_cpp, 1},
+    {"_thermoclustr_pairwise_dist_ragged_cpp", (DL_FUNC) &_thermoclustr_pairwise_dist_ragged_cpp, 8},
     {NULL, NULL, 0}
 };
 
