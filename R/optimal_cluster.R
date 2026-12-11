@@ -30,7 +30,7 @@
 #' a `data.frame` containing the `time`, `temperature`, and `segment` columns
 #' of the modeled paths. If `x` is not a `"tTdiss"` object, it will be
 #' calculated first by [path_diss()] using its default settings.
-#' @param FUNcluster cluster function. Default is [path_hcut()].
+#' @param FUNcluster cluster function. Default is [cluster::pam()].
 #' @param k.max integer. the maximum number of clusters to consider, must be at least two.
 #' @param n.threshold integer. If the number of paths is greater than this value,
 #' a random sample of size `n.threshold` of paths will be selected from the
@@ -45,6 +45,8 @@
 #' `k = 1, ..., k.max` (`k = 1` is set to 0 by convention), and `$plot` is a
 #' ggplot showing the average silhouette width for each number of clusters.
 #' @export
+#' 
+#' @seealso [gap_statistic()]
 #'
 #' @importFrom ggplot2 ggplot geom_line geom_point aes labs geom_vline
 #'
@@ -52,14 +54,14 @@
 #' # example data
 #' data(tT_paths)
 #' set.seed(20250411)
-#' res1 <- path_nbclust(tT_paths, n.threshold = 100)
+#' res1 <- path_nbclust(tT_paths, n.threshold = 100, FUNcluster = cluster::fanny)
 #' res1
 #'
 #' tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 #' res2 <- path_nbclust(tT_paths_subset)
 #' res2
 path_nbclust <- function(x,
-                         FUNcluster = path_hcut,
+                         FUNcluster = cluster::pam,
                          k.max = 10,
                          n.threshold = Inf,
                          linecolor = "#B63679FF",
@@ -117,3 +119,5 @@ path_nbclust <- function(x,
 
   return(list(optimal = optimal_nbc, asw = v, plot = silh_plot))
 }
+
+

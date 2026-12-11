@@ -72,6 +72,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// within_dispersion_cpp
+double within_dispersion_cpp(NumericVector d, int n, IntegerVector labels, int K);
+RcppExport SEXP _thermoclustr_within_dispersion_cpp(SEXP dSEXP, SEXP nSEXP, SEXP labelsSEXP, SEXP KSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type d(dSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type labels(labelsSEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    rcpp_result_gen = Rcpp::wrap(within_dispersion_cpp(d, n, labels, K));
+    return rcpp_result_gen;
+END_RCPP
+}
 // pairwise_hausdorff_early_cpp
 NumericVector pairwise_hausdorff_early_cpp(const List& mats);
 RcppExport SEXP _thermoclustr_pairwise_hausdorff_early_cpp(SEXP matsSEXP) {
@@ -108,6 +122,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_thermoclustr_pairwise_discr_frechet_cpp", (DL_FUNC) &_thermoclustr_pairwise_discr_frechet_cpp, 1},
     {"_thermoclustr_frechet_continuous_cpp", (DL_FUNC) &_thermoclustr_frechet_continuous_cpp, 3},
     {"_thermoclustr_pairwise_frechet_continuous_cpp", (DL_FUNC) &_thermoclustr_pairwise_frechet_continuous_cpp, 2},
+    {"_thermoclustr_within_dispersion_cpp", (DL_FUNC) &_thermoclustr_within_dispersion_cpp, 4},
     {"_thermoclustr_pairwise_hausdorff_early_cpp", (DL_FUNC) &_thermoclustr_pairwise_hausdorff_early_cpp, 1},
     {"_thermoclustr_pairwise_dist_ragged_cpp", (DL_FUNC) &_thermoclustr_pairwise_dist_ragged_cpp, 8},
     {NULL, NULL, 0}

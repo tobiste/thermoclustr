@@ -6,7 +6,7 @@
 \usage{
 path_nbclust(
   x,
-  FUNcluster = path_hcut,
+  FUNcluster = cluster::pam,
   k.max = 10,
   n.threshold = Inf,
   linecolor = "#B63679FF",
@@ -20,7 +20,7 @@ a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{se
 of the modeled paths. If \code{x} is not a \code{"tTdiss"} object, it will be
 calculated first by \code{\link[=path_diss]{path_diss()}} using its default settings.}
 
-\item{FUNcluster}{cluster function. Default is \code{\link[=path_hcut]{path_hcut()}}.}
+\item{FUNcluster}{cluster function. Default is \code{\link[cluster:pam]{cluster::pam()}}.}
 
 \item{k.max}{integer. the maximum number of clusters to consider, must be at least two.}
 
@@ -48,10 +48,13 @@ dissimilarity matrix using \emph{average silhouette width}.
 # example data
 data(tT_paths)
 set.seed(20250411)
-res1 <- path_nbclust(tT_paths, n.threshold = 100)
+res1 <- path_nbclust(tT_paths, n.threshold = 100, FUNcluster = cluster::fanny)
 res1
 
 tT_paths_subset <- subset(tT_paths$paths, Comp_GOF >= 0.4)
 res2 <- path_nbclust(tT_paths_subset)
 res2
+}
+\seealso{
+\code{\link[=gap_statistic]{gap_statistic()}}
 }

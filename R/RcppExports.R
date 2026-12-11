@@ -21,6 +21,10 @@ pairwise_frechet_continuous_cpp <- function(mats, tol = 1e-9) {
     .Call(`_thermoclustr_pairwise_frechet_continuous_cpp`, mats, tol)
 }
 
+within_dispersion_cpp <- function(d, n, labels, K) {
+    .Call(`_thermoclustr_within_dispersion_cpp`, d, n, labels, K)
+}
+
 pairwise_hausdorff_early_cpp <- function(mats) {
     .Call(`_thermoclustr_pairwise_hausdorff_early_cpp`, mats)
 }
