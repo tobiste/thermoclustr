@@ -42,7 +42,7 @@
 #' Optimal `eps` values can be visually estimated from the "knee" in a k-nearest
 #' neighbor distance plot using [dbscan::kNNdistplot()]'.
 #'
-#' @details The methods `"hclust"`, `"diana"`, `"agnes"`, `"pam"`, `"fanny"`,
+#' @details The methods `"hclust"` (the default), `"diana"`, `"agnes"`, `"pam"`, `"fanny"`,
 #' `"dbscan"` and `"hdbscan"` work directly on the dissimilarities between paths.
 #' The methods `"kmeans"`, `"clara"` and `"specc"` are feature-based
 #' algorithms: they are applied to the rows of the dissimilarity matrix, i.e.
@@ -79,7 +79,7 @@
 cluster_paths <- function(
     x, k,
     dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
-    method = c("pam", "hclust", "kmeans", "dbscan", "hdbscan", "specc", "diana", "agnes", "clara", "fanny"),
+    method = c( "hclust", "pam", "kmeans", "dbscan", "hdbscan", "specc", "diana", "agnes", "clara", "fanny"),
     naming = c("asis", "GOF", "size"),
     warn = TRUE,
     threshold = 0.01,

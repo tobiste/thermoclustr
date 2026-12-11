@@ -8,7 +8,7 @@ cluster_paths(
   x,
   k,
   dist = c("L1", "L2", "Linf", "Hausdorff", "Frechet", "Time"),
-  method = c("pam", "hclust", "kmeans", "dbscan", "hdbscan", "specc", "diana", "agnes",
+  method = c("hclust", "pam", "kmeans", "dbscan", "hdbscan", "specc", "diana", "agnes",
     "clara", "fanny"),
   naming = c("asis", "GOF", "size"),
   warn = TRUE,
@@ -70,7 +70,7 @@ Groups t-T paths into "path families" based on the \emph{Hausdorff} or
 \emph{Fréchet distance} between paths.
 }
 \details{
-The methods \code{"hclust"}, \code{"diana"}, \code{"agnes"}, \code{"pam"}, \code{"fanny"},
+The methods \code{"hclust"} (the default), \code{"diana"}, \code{"agnes"}, \code{"pam"}, \code{"fanny"},
 \code{"dbscan"} and \code{"hdbscan"} work directly on the dissimilarities between paths.
 The methods \code{"kmeans"}, \code{"clara"} and \code{"specc"} are feature-based
 algorithms: they are applied to the rows of the dissimilarity matrix, i.e.

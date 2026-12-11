@@ -30,7 +30,7 @@
 #' a `data.frame` containing the `time`, `temperature`, and `segment` columns
 #' of the modeled paths. If `x` is not a `"tTdiss"` object, it will be
 #' calculated first by [path_diss()] using its default settings.
-#' @param FUNcluster cluster function. Default is [cluster::pam()].
+#' @param FUNcluster cluster function. Default is [path_hcut()].
 #' @param k.max integer. the maximum number of clusters to consider, must be at least two.
 #' @param n.threshold integer. If the number of paths is greater than this value,
 #' a random sample of size `n.threshold` of paths will be selected from the
@@ -59,7 +59,7 @@
 #' res2 <- path_nbclust(tT_paths_subset)
 #' res2
 path_nbclust <- function(x,
-                         FUNcluster = cluster::pam,
+                         FUNcluster = path_hcut,
                          k.max = 10,
                          n.threshold = Inf,
                          linecolor = "#B63679FF",

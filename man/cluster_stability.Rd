@@ -9,7 +9,7 @@ cluster_stability(
   k = 2:6,
   method = "pam",
   B = 100L,
-  frac = 0.8,
+  frac = 0.5,
   seed = NULL,
   ...
 )
@@ -23,10 +23,12 @@ cluster_stability(
 the number of clusters as argument (\code{"hclust"}, \code{"pam"}, \code{"kmeans"},
 \code{"diana"}, \code{"agnes"}, \code{"clara"}, \code{"specc"}, \code{"fanny"}).}
 
-\item{B}{integer. Number of subsamples per combination of \code{k} and \code{frac}.}
+\item{B}{integer. Number of subsamples per combination of \code{k} and \code{frac}.
+Hennig (2007) reports that 50 replications give a precise mean.}
 
 \item{frac}{numeric vector between 0 and 1. Fraction(s) of the paths drawn
-(without replacement) in each subsample.}
+(without replacement) in each subsample. The default of 0.5 follows Hennig
+(2007), who uses subsets of size \code{floor(n/2)}.}
 
 \item{seed}{optional integer, passed to \code{\link[=set.seed]{set.seed()}}.}
 
@@ -39,22 +41,37 @@ a list with the class \code{"tTstability"}:
 standard deviation of the ARI (\code{ari_mean}, \code{ari_sd}), the mean over
 subsamples of the mean Jaccard value of the clusters (\code{jaccard_mean}), and of
 their minimum, i.e. the least stable cluster (\code{jaccard_min})}
+\item{\code{cluster_summary}}{\code{data.frame} with, for each \code{k}, \code{frac} and reference
+cluster, the stability \code{jaccard_mean} (Hennig's mean over subsamples in which
+the cluster is present), the share of those subsamples in which the cluster is
+dissolved (\code{p_dissolved}, Jaccard <= 0.5) and recovered well (\code{p_recovered},
+Jaccard > 0.75), and the number of subsamples used (\code{n_present})}
 \item{\code{replicates}}{\code{data.frame} with the results of every subsample}
+\item{\code{clusters}}{\code{data.frame} with the best-match Jaccard value of every
+reference cluster in every subsample}
 }
 }
 \description{
-Assesses how reproducible a clustering is. The paths are clustered once
-(reference clustering). Then, repeatedly, a random subset of the paths is
-drawn, re-clustered with the same method and number of clusters, and compared
-to the reference clustering of the same paths. Two agreement measures are
-reported: the adjusted Rand index (ARI; 1 = identical partitions, around 0 =
-agreement expected by chance) and the Jaccard similarity of every reference
-cluster to its best-matching new cluster. Stable clusters are re-found
-(Jaccard values close to 1) in most subsamples. A common rule of thumb is that
-mean Jaccard values above about 0.75 indicate a stable, and below about 0.6 an
-unreliable cluster (Hennig, 2007).
+Assesses how reproducible a clustering is, following the cluster-wise
+approach of Hennig (2007). The paths are clustered once (reference
+clustering). Then, repeatedly, a random subset of the paths is drawn without
+replacement, re-clustered with the same method and number of clusters, and
+compared to the reference clustering of the same paths. Two agreement
+measures are reported: the adjusted Rand index (ARI; 1 = identical partitions,
+around 0 = agreement expected by chance) and, for every reference cluster, the
+Jaccard similarity to its best-matching cluster in the subset.
 }
 \details{
+Following Hennig (2007), the stability of a cluster is the mean of its
+best-match Jaccard similarity over the subsets in which the cluster is
+present. A subset in which the best match has a Jaccard similarity of at most
+0.5 counts as a dissolution of that cluster; 0.5 is the critical value at
+which every cluster of a partition with more than one cluster can be dissolved
+by a new partition. Values above 0.75 indicate good recovery; Hennig gives
+0.75 as an example ("say"), not as a fixed rule. A high mean stability does
+not by itself validate a cluster, because inflexible methods can produce very
+stable but meaningless clusters.
+
 The function can be used to (i) compare different numbers of clusters \code{k}
 (choose the largest \code{k} whose clusters are still stable, in addition to the
 average silhouette width, see \code{\link[=path_nbclust]{path_nbclust()}}), and (ii) to test how many
@@ -65,13 +82,12 @@ structure that is caused by the sampling algorithm of the inverse model
 itself; for that, compare clusterings from independent model runs.
 }
 \examples{
-\donttest{
 data(tT_paths)
 pd <- path_diss(subset(tT_paths$paths, Comp_GOF >= 0.4))
 cluster_stability(pd, k = 2:4, B = 20, seed = 1)$summary
 }
-}
 \references{
 Hennig, C., 2007, Cluster-wise assessment of cluster stability:
-Computational Statistics & Data Analysis, v. 52, p. 258-271.
+Computational Statistics & Data Analysis, v. 52, p. 258-271,
+\doi{10.1016/j.csda.2006.11.025}.
 }

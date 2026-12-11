@@ -6,7 +6,7 @@
 \usage{
 path_nbclust(
   x,
-  FUNcluster = cluster::pam,
+  FUNcluster = path_hcut,
   k.max = 10,
   n.threshold = Inf,
   linecolor = "#B63679FF",
@@ -20,7 +20,7 @@ a \code{data.frame} containing the \code{time}, \code{temperature}, and \code{se
 of the modeled paths. If \code{x} is not a \code{"tTdiss"} object, it will be
 calculated first by \code{\link[=path_diss]{path_diss()}} using its default settings.}
 
-\item{FUNcluster}{cluster function. Default is \code{\link[cluster:pam]{cluster::pam()}}.}
+\item{FUNcluster}{cluster function. Default is \code{\link[=path_hcut]{path_hcut()}}.}
 
 \item{k.max}{integer. the maximum number of clusters to consider, must be at least two.}
 
